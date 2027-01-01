@@ -1,0 +1,56 @@
+# Each case: what the owner said, the facts, and the answer we expect.
+# Facts not listed use `usual`: no online selling, no events, one State, a normal place.
+# L = lakh, Cr = crore (the test converts them). "interview" marks the 8 pilot interviews.
+usual: {online: [none], events: none, states: 1, place: normal}
+
+cases:
+  # --- the 8 pilot interviews, by business type only ---
+  - {id: interview-1-restaurant, said: "1 Cr plus a year", facts: {kinds: [restaurant], turnover: {min: 1 Cr, max: null}}, route: unresolved, ask: [range]}
+  - {id: interview-2-bakery-adds-catering, said: "50 to 60 lakh here, and we are adding catering", facts: {kinds: [general_manufacturing, retailer], events: serves_guests, turnover: {min: 50 L, max: 60 L}}, route: state}
+  - {id: interview-3-home-tiramisu, said: "50 plus a month (unit not said)", facts: {kinds: [general_manufacturing], turnover: {min: 50, max: null, period: month, unit_clear: false}}, route: unresolved, ask: [unit]}
+  - {id: interview-4-samosa-shop, said: "20 lakh a month for two months, opened six months ago", facts: {kinds: [restaurant], turnover: {min: 20 L, period: part_year}}, route: unresolved, ask: [estimate]}
+  - {id: interview-5-puff-shop, said: "25 to 30 in a year, 20 to 35 at most (unit not said)", facts: {kinds: [general_manufacturing], turnover: {min: 20, max: 35, unit_clear: false}, current: state}, route: unresolved, ask: [unit]}
+  - {id: interview-6-tiffin, said: "15 to 18 lakh a year", facts: {kinds: [home_canteen], turnover: {min: 15 L, max: 18 L}}, route: basic}
+  - {id: interview-7-sweet-shop, said: "about 1.5 crore", facts: {kinds: [general_manufacturing, retailer], turnover: {min: 1.5 Cr}, current: state}, route: unresolved, ask: [exact]}
+  - {id: interview-8-instagram-chocolates, said: "12.5 lakh, orders on Instagram", facts: {kinds: [general_manufacturing], turnover: {min: 12.5 L}, online: [social], current: basic}, route: unresolved, ask: [officer], possible: [basic, central]}
+
+  # --- the same interviews after the follow-up question ---
+  - {id: puff-shop-confirms-lakh, said: "yes, lakh", facts: {kinds: [general_manufacturing], turnover: {min: 20 L, max: 35 L}, current: state}, route: basic, check: lower}
+  - {id: sweet-shop-exactly-at-limit, said: "exactly 1.5 crore", facts: {kinds: [general_manufacturing], turnover: {min: 1.5 Cr, exact: true}, current: state}, route: basic, check: lower}
+  - {id: sweet-shop-just-over-limit, said: "1 crore 50 lakh and 1 rupee", facts: {kinds: [general_manufacturing], turnover: {min: 15000001, exact: true}, current: state}, route: state, check: same}
+  - {id: restaurant-gives-total, said: "1.2 crore last year", facts: {kinds: [restaurant], turnover: {min: 1.2 Cr}}, route: basic}
+
+  # --- limits ---
+  - {id: restaurant-2cr, said: "2 crore", facts: {kinds: [restaurant], turnover: {min: 2 Cr}, current: basic}, route: state, check: higher}
+  - {id: manufacturer-60cr, said: "60 crore", facts: {kinds: [general_manufacturing], turnover: {min: 60 Cr}}, route: central}
+  - {id: range-crosses-limit, said: "1 to 2 crore", facts: {kinds: [restaurant], turnover: {min: 1 Cr, max: 2 Cr}}, route: unresolved, ask: [range]}
+  - {id: caterer-range-does-not-matter, said: "1 to 2 crore of catering", facts: {kinds: [caterer], turnover: {min: 1 Cr, max: 2 Cr}}, route: state}
+  - {id: canteen-over-50cr, said: "60 crore canteen business", facts: {kinds: [canteen], turnover: {min: 60 Cr}}, route: unresolved, ask: [officer], possible: [state, central]}
+  - {id: tea-shop-over-limit, said: "tea shop, 2 crore", facts: {kinds: [tea_snack_stall], turnover: {min: 2 Cr}}, route: unresolved, ask: [other_kind]}
+
+  # --- kinds that ignore turnover ---
+  - {id: small-caterer, said: "wedding catering, 40 lakh", facts: {kinds: [caterer], turnover: {min: 40 L}}, route: state}
+  - {id: protein-laddoo-supplement, said: "protein laddoo sold as a supplement, 5 lakh", facts: {kinds: [health_supplement], turnover: {min: 5 L}}, route: central}
+  - {id: importer-no-turnover-given, said: "I import cocoa", facts: {kinds: [importer]}, route: central}
+  - {id: small-atta-chakki, said: "atta chakki, 10 lakh", facts: {kinds: [grain_milling], turnover: {min: 10 L}}, route: state}
+  - {id: five-star-hotel, said: "five-star hotel", facts: {kinds: [hotel], stars: 5, turnover: {min: 1 Cr}}, route: central}
+  - {id: small-hotel-no-star, said: "lodge with food, no star, 80 lakh", facts: {kinds: [hotel], stars: 0, turnover: {min: 80 L}}, route: basic}
+
+  # --- online, events, places ---
+  - {id: cloud-kitchen-on-swiggy, said: "only on Swiggy, 40 lakh", facts: {kinds: [restaurant], online: [marketplace], turnover: {min: 40 L}}, route: basic}
+  - {id: bakery-own-website, said: "orders on my own website, 20 lakh", facts: {kinds: [general_manufacturing], online: [own_site], turnover: {min: 20 L}}, route: central}
+  - {id: wedding-cake-only, said: "I only sell cakes for weddings, 40 lakh", facts: {kinds: [general_manufacturing], events: product_only, turnover: {min: 40 L}}, route: basic}
+  - {id: home-baker-starts-catering, said: "40 lakh, and now we serve food at weddings", facts: {kinds: [general_manufacturing], events: serves_guests, turnover: {min: 40 L}, current: basic}, route: state, check: higher}
+  - {id: kitchens-in-two-states, said: "kitchens in Gujarat and Maharashtra, 40 lakh here", facts: {kinds: [restaurant], states: 2, turnover: {min: 40 L}}, route: central, also: basic}
+  - {id: airport-cafe, said: "cafe at the airport", facts: {kinds: [restaurant], place: airport_or_seaport, turnover: {min: 50 L}}, route: central}
+  - {id: railway-tea-stall, said: "tea stall at the station, 8 lakh", facts: {kinds: [tea_snack_stall], place: railway_station, turnover: {min: 8 L}}, route: basic}
+  - {id: railway-restaurant-2cr, said: "restaurant at the station, 2 crore", facts: {kinds: [restaurant], place: railway_station, turnover: {min: 2 Cr}}, route: central, fee: 2000}
+  - {id: street-vendor-with-certificate, said: "I have a street vendor certificate", facts: {kinds: [hawker], street_vendor_certificate: true}, route: basic}
+
+  # --- missing or unconfirmed facts ---
+  - {id: nothing-known, said: "which licence do I need?", facts: {}, usual: false, route: unresolved, ask: [kinds, online, place, states]}
+  - {id: no-turnover, said: "I run a restaurant", facts: {kinds: [restaurant]}, route: unresolved, ask: [turnover]}
+  - {id: figure-not-confirmed, said: "40 lakh, not read back yet", facts: {kinds: [restaurant], turnover: {min: 40 L}, unconfirmed: [turnover]}, route: unresolved, ask: [confirm]}
+  - {id: new-shop-estimate, said: "opening next month, maybe 30 lakh in a year", facts: {kinds: [restaurant], turnover: {min: 30 L, period: estimate}}, route: basic, provisional: true}
+  - {id: new-shop-estimate-near-limit, said: "opening soon, maybe 1.4 crore", facts: {kinds: [restaurant], turnover: {min: 1.4 Cr, period: estimate}}, route: unresolved}
+  - {id: self-help-group-member, said: "I make papad at home for a registered women's group", facts: {kinds: [shg_member], turnover: {min: 1 L}}, route: unresolved, ask: [officer]}
