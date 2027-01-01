@@ -75,7 +75,7 @@ def test_every_rule_points_to_a_listed_source_and_band():
         for doc, where in [rule["cite"], *rule.get("also", [])]:
             assert doc in d["sources"] and where
     fields = {"name", "label", "group", "bands", "cite", "also", "status", "note", "street", "central_from_stars",
-              "choice", "small_choice", "papers", "route", "service", "other", "authority", "text", "items"}
+              "choice", "small_choice", "small_likely", "papers", "route", "service", "other", "authority", "text", "items"}
     for rule in rules:   # an unquoted comma in the YAML cuts a name short and leaves a stray field
         assert set(rule) <= fields, rule
     for kind in d["kinds"].values():
@@ -254,3 +254,15 @@ def test_food_groups_cover_every_category_on_the_sheet():
     for name, g in groups.items():
         assert g["en"] and g["hi"], name
         assert g.get("kind", "dairy") in data["kinds"], name
+
+
+def test_small_own_brand_seller_is_unresolved_but_most_likely_basic():
+    answer = decide(FACTS["own-brand-made-by-others"])
+    assert answer["route"] == "unresolved" and answer["likely"]["route"] == "basic"
+    assert {"order", "faq2022"} <= {c["doc"] for c in answer["send_to_rag"]}
+
+
+@pytest.mark.parametrize("case", ["own-brand-3cr", "own-brand-no-turnover", "own-brand-at-a-station",
+                                  "own-brand-protein-powder", "figure-not-confirmed", "new-shop-estimate-near-limit"])
+def test_no_likely_route_when_anything_else_is_open_or_it_is_settled(case):
+    assert decide(FACTS[case])["likely"] is None

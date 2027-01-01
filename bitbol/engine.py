@@ -328,6 +328,7 @@ class _Decision:
             "route_name": self.d["routes"][route]["name"],
             "provisional": self.provisional and route != "unresolved",
             "possible_routes": possible if route == "unresolved" else [route],
+            "likely": self.likely(kinds, route),
             "also_needed": also,
             "yearly_fee_rs": self.fee(kinds, route, also),
             "questions": [self.ask_text(q) for q in self.ask],
@@ -338,6 +339,19 @@ class _Decision:
             "rulebook_version": self.d["version"],
             "disclaimer": "This is guidance, not an approval. Nothing has been submitted.",
         }
+
+    def likely(self, kinds, route):
+        """For an Unresolved answer: the route FSSAI's newest paper points to, if that is the only doubt."""
+        if route != "unresolved" or (self.f.get("place") or "normal") != "normal":
+            return None
+        for k in kinds:
+            kind = self.d["kinds"][k]
+            hint, choice = kind.get("small_likely"), kind.get("small_choice")
+            if hint and self.choices[choice] == "unresolved":
+                settled = {**self.d, "team_choices": {**self.choices, choice: hint["route"]}}
+                if _Decision(settled, self.f).run()["route"] == hint["route"]:
+                    return hint
+        return None
 
     def ask_text(self, q):
         if q.startswith("work."):   # the follow-up for one type of work
