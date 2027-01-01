@@ -41,7 +41,13 @@ cases:
   - {id: bakery-own-website, said: "orders on my own website, 20 lakh", facts: {kinds: [general_manufacturing], online: [own_site], turnover: {min: 20 L}}, route: central}
   - {id: whatsapp-snacks-2cr, said: "WhatsApp orders, 2 crore", facts: {kinds: [general_manufacturing], online: [social], turnover: {min: 2 Cr}}, route: state}
   - {id: instagram-and-own-website, said: "Instagram and my own website, 12 lakh", facts: {kinds: [general_manufacturing], online: [social, own_site], turnover: {min: 12 L}}, route: central}
-  - {id: own-brand-made-by-others, said: "another company makes and packs it for my brand, 20 lakh", facts: {kinds: [relabeller], turnover: {min: 20 L}}, route: unresolved, ask: [officer]}
+  - {id: own-brand-made-by-others, said: "another company makes and packs it for my brand, 20 lakh", facts: {kinds: [relabeller], turnover: {min: 20 L}}, route: unresolved, ask: [officer], possible: [basic, state]}
+  - {id: own-brand-3cr, said: "another company makes it for my brand, 3 crore", facts: {kinds: [relabeller], turnover: {min: 3 Cr}}, route: state, fee: 5000}
+  - {id: own-brand-60cr, said: "another company makes it for my brand, 60 crore", facts: {kinds: [relabeller], turnover: {min: 60 Cr}}, route: central}
+  - {id: own-brand-no-turnover, said: "another company makes it for my brand", facts: {kinds: [relabeller]}, route: unresolved, ask: [turnover, officer], possible: [basic, state, central]}
+  - {id: own-brand-protein-powder, said: "my brand of protein powder, made by another company, 20 lakh", facts: {kinds: [relabeller, health_supplement], turnover: {min: 20 L}}, route: central}
+  - {id: repacks-spices, said: "I buy masala in bulk and sell small packs, 40 lakh", facts: {kinds: [repacker], turnover: {min: 40 L}}, route: basic, fee: 100}
+  - {id: repacks-dry-fruit-2cr, said: "I repack dry fruit, 2 crore", facts: {kinds: [repacker], turnover: {min: 2 Cr}}, route: state}
   - {id: own-brand-at-a-station, said: "same, but my office is at a railway station", facts: {kinds: [relabeller], place: railway_station, turnover: {min: 20 L}, current: state}, route: unresolved, ask: [officer]}
   - {id: hotel-stars-not-said, said: "hotel, 40 lakh", facts: {kinds: [hotel], turnover: {min: 40 L}}, route: unresolved, ask: [stars], possible: [basic, central]}
   - {id: wedding-cake-only, said: "I only sell cakes for weddings, 40 lakh", facts: {kinds: [general_manufacturing], events: product_only, turnover: {min: 40 L}}, route: basic}

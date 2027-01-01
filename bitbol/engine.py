@@ -7,6 +7,8 @@ than one route is still possible, the answer is Unresolved, with a question.
 Facts are for one premises; check each branch on its own.
 A missing fact means "not asked yet".
   kinds          list of keys from `kinds` in the rulebook
+  work           the picks from `work_types`, such as [make, own_brand]; optional
+  food           the picks from `food_groups`, such as [bakery]; optional
   turnover       {min, max, period, exact, unit_clear}
                  leave max out for one figure; max None means "1 crore plus"
                  period: year | month | part_year | estimate
@@ -28,7 +30,7 @@ RULES = Path(__file__).resolve().parent.parent / "rulebook" / "rules.yaml"
 ORDER = ["basic", "state", "central"]
 PERIODS = {"year", "month", "part_year", "estimate"}
 EVENTS = {"none", "product_only", "serves_guests"}
-FACTS = {"kinds", "turnover", "online", "events", "states", "place", "stars",
+FACTS = {"kinds", "work", "food", "turnover", "online", "events", "states", "place", "stars",
          "street_vendor_certificate", "current", "unconfirmed"}
 
 
@@ -88,6 +90,8 @@ class _Decision:
         f, d = self.f, self.d
         checks = [("fact", set(f), FACTS),
                   ("kind", set(f.get("kinds") or []), set(d["kinds"])),
+                  ("type of work", set(f.get("work") or []), set(d["work_types"])),
+                  ("food", set(f.get("food") or []), set(d["food_groups"])),
                   ("online value", set(f.get("online") or []), set(d["online"])),
                   ("events value", {f.get("events") or "none"}, EVENTS),
                   ("place", {f.get("place") or "normal"}, set(d["places"])),
@@ -188,11 +192,11 @@ class _Decision:
         if f.get("unconfirmed"):
             self.forced = True
             self.question("confirm")
-        kinds = list(f.get("kinds") or [])
+        kinds, open_work = self.work_rule(list(f.get("kinds") or []))
         if f.get("events") == "serves_guests" and not {"caterer", "banquet_hall"} & set(kinds):
             kinds.append("caterer")
             self.because("events", self.d["special"]["events"])
-        if not kinds:
+        if not kinds and not open_work:
             self.add(ORDER, "kinds")
         for k in kinds:
             self.kind_rule(k)
@@ -203,6 +207,30 @@ class _Decision:
         if len(kinds) > 1:
             self.because("same_premises", self.d["special"]["same_premises"])
         return self.result(kinds)
+
+    def work_rule(self, kinds):
+        """Turn the type of work and the food into kinds. Also say if a pick still needs its follow-up."""
+        given, work = set(kinds), {k: self.d["work_types"][k] for k in self.f.get("work") or []}
+        food = [self.d["food_groups"][k] for k in self.f.get("food") or []]
+        makers = {k for k, w in work.items() if "food_kind" in w}
+        open_work = False
+        for key, w in work.items():
+            matched = bool(given & set(w["kinds"]))
+            if key in makers and key != "make" and (food or matched):
+                kinds.append(w["food_kind"])   # milk repacked or relabelled is still repacked or relabelled
+            elif key == "make" and any(not g.get("kind") for g in food):
+                kinds.append(w["food_kind"])   # a maker of milk products is a dairy unit instead
+            if not matched and not (key in makers and food):
+                open_work = True
+                self.add(ORDER, "food" if key in makers else f"work.{key}")
+        for g in food:
+            if g.get("kind") and (not makers or "only" not in g or set(g["only"]) & makers):
+                kinds.append(g["kind"])
+        if any(g.get("unknown") for g in food):
+            # If another fact already needs Central, the answer is Central whatever this food is.
+            self.because("food_not_listed", self.d["special"]["food_not_listed"])
+            self.add(ORDER, "product")
+        return list(dict.fromkeys(kinds)), open_work
 
     def kind_rule(self, key):
         kind, f = self.d["kinds"][key], self.f
@@ -230,6 +258,12 @@ class _Decision:
                 self.add(["basic"])
                 return self.because("street_vendor", self.d["special"]["street_vendor"])
         routes, asks = self.bands_routes(bands)
+        choice = self.choices[kind["small_choice"]] if kind.get("small_choice") else "basic"
+        if choice != "basic" and "basic" in routes:
+            # FSSAI's papers say Licence, so the next band's route may apply instead of Basic
+            licence = self.d["bands"][bands][1][1]
+            asks = [*(asks if len(routes) > 1 else []), *(["officer"] if choice == "unresolved" else [])]
+            routes = (routes | {licence}) - (set() if choice == "unresolved" else {"basic"})
         self.add(routes, *asks)
         self.because(rule_id, rule)
         if len(self.d["bands"][bands]) > 1:
@@ -296,7 +330,7 @@ class _Decision:
             "possible_routes": possible if route == "unresolved" else [route],
             "also_needed": also,
             "yearly_fee_rs": self.fee(kinds, route, also),
-            "questions": [{"id": q, **self.d["questions"][q]} for q in self.ask],
+            "questions": [self.ask_text(q) for q in self.ask],
             "reasons": self.reasons,
             "send_to_rag": self.passages(kinds, route, check),
             "documents": self.documents(kinds, route),
@@ -304,6 +338,18 @@ class _Decision:
             "rulebook_version": self.d["version"],
             "disclaimer": "This is guidance, not an approval. Nothing has been submitted.",
         }
+
+    def ask_text(self, q):
+        if q.startswith("work."):   # the follow-up for one type of work
+            return {"id": q, **self.d["work_types"][q[5:]]["next"]}
+        text = {"id": q, **self.d["questions"][q]}
+        if q == "kinds":   # the owner picks one or more types of work
+            text["options"] = [{"id": k, **w} for k, w in self.d["work_types"].items()]
+        if q == "food":
+            work = set(self.f.get("work") or [])
+            text["options"] = [{"id": k, **g} for k, g in self.d["food_groups"].items()
+                               if not g.get("only") or set(g["only"]) & work]
+        return text
 
     def fee(self, kinds, route, also):
         if route == "unresolved":
@@ -341,8 +387,12 @@ class _Decision:
             return []
         if route == "basic":
             return ["basic"]
-        groups = {self.d["kinds"][k]["group"] for k in kinds}
-        lists = ["licence_all"] + [f"licence_{g}" for g in ("making", "service") if g in groups]
+        used = {p for k in kinds for p in self.d["kinds"][k].get("papers", [])}
+        groups = {self.d["kinds"][k]["group"] for k in kinds if "papers" not in self.d["kinds"][k]}
+        if "licence_relabeller" in used and "make" not in (self.f.get("work") or []):
+            groups.discard("making")   # here a kind such as dairy only says what the product is
+        used |= {f"licence_{g}" for g in groups}
+        lists = ["licence_all"] + [p for p in ("licence_making", "licence_repacker", "licence_relabeller", "licence_service") if p in used]
         return lists + (["licence_central_extra"] if route == "central" else [])
 
     def documents(self, kinds, route):
