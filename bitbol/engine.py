@@ -208,7 +208,7 @@ class _Decision:
         kind, f = self.d["kinds"][key], self.f
         bands, rule, rule_id = kind["bands"], kind, f"kinds.{key}"
         place = self.d["places"][f.get("place") or "normal"]
-        if place and bands != "always_central":
+        if place and bands not in ("always_central", "exempt"):
             bands = place["service" if kind["group"] == "service" else "other"]
             rule, rule_id = place, f"places.{f['place']}"
         if bands == "exempt":
@@ -219,7 +219,7 @@ class _Decision:
         stars = kind.get("central_from_stars")
         if stars and not place:
             if f.get("stars") is None:
-                self.add(["basic", "state", "central"], "stars")
+                self.add(["basic", "central"], "stars")   # turnover adds State if it applies
             elif f["stars"] >= stars:
                 self.add(["central"])
                 return self.because(rule_id, rule, f"{stars}-star hotels and above need a Central Licence.")

@@ -42,6 +42,8 @@ cases:
   - {id: whatsapp-snacks-2cr, said: "WhatsApp orders, 2 crore", facts: {kinds: [general_manufacturing], online: [social], turnover: {min: 2 Cr}}, route: state}
   - {id: instagram-and-own-website, said: "Instagram and my own website, 12 lakh", facts: {kinds: [general_manufacturing], online: [social, own_site], turnover: {min: 12 L}}, route: central}
   - {id: own-brand-made-by-others, said: "another company makes and packs it for my brand, 20 lakh", facts: {kinds: [relabeller], turnover: {min: 20 L}}, route: unresolved, ask: [officer]}
+  - {id: own-brand-at-a-station, said: "same, but my office is at a railway station", facts: {kinds: [relabeller], place: railway_station, turnover: {min: 20 L}, current: state}, route: unresolved, ask: [officer]}
+  - {id: hotel-stars-not-said, said: "hotel, 40 lakh", facts: {kinds: [hotel], turnover: {min: 40 L}}, route: unresolved, ask: [stars], possible: [basic, central]}
   - {id: wedding-cake-only, said: "I only sell cakes for weddings, 40 lakh", facts: {kinds: [general_manufacturing], events: product_only, turnover: {min: 40 L}}, route: basic}
   - {id: home-baker-starts-catering, said: "40 lakh, and now we serve food at weddings", facts: {kinds: [general_manufacturing], events: serves_guests, turnover: {min: 40 L}, current: basic}, route: state, check: higher}
   - {id: kitchens-in-two-states, said: "kitchens in Gujarat and Maharashtra, 40 lakh here", facts: {kinds: [restaurant], states: 2, turnover: {min: 40 L}}, route: central, also: basic}
