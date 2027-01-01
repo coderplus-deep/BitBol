@@ -8,6 +8,7 @@ Facts are for one premises; check each branch on its own.
 A missing fact means "not asked yet".
   kinds          list of keys from `kinds` in the rulebook
   work           the picks from `work_types`, such as [make, own_brand]; optional
+  food           the picks from `food_groups`, such as [bakery]; optional
   turnover       {min, max, period, exact, unit_clear}
                  leave max out for one figure; max None means "1 crore plus"
                  period: year | month | part_year | estimate
@@ -29,7 +30,7 @@ RULES = Path(__file__).resolve().parent.parent / "rulebook" / "rules.yaml"
 ORDER = ["basic", "state", "central"]
 PERIODS = {"year", "month", "part_year", "estimate"}
 EVENTS = {"none", "product_only", "serves_guests"}
-FACTS = {"kinds", "work", "turnover", "online", "events", "states", "place", "stars",
+FACTS = {"kinds", "work", "food", "turnover", "online", "events", "states", "place", "stars",
          "street_vendor_certificate", "current", "unconfirmed"}
 
 
@@ -90,6 +91,7 @@ class _Decision:
         checks = [("fact", set(f), FACTS),
                   ("kind", set(f.get("kinds") or []), set(d["kinds"])),
                   ("type of work", set(f.get("work") or []), set(d["work_types"])),
+                  ("food", set(f.get("food") or []), set(d["food_groups"])),
                   ("online value", set(f.get("online") or []), set(d["online"])),
                   ("events value", {f.get("events") or "none"}, EVENTS),
                   ("place", {f.get("place") or "normal"}, set(d["places"])),
@@ -190,11 +192,11 @@ class _Decision:
         if f.get("unconfirmed"):
             self.forced = True
             self.question("confirm")
-        kinds = list(f.get("kinds") or [])
+        kinds, food_open = self.food_rule(list(f.get("kinds") or []))
         if f.get("events") == "serves_guests" and not {"caterer", "banquet_hall"} & set(kinds):
             kinds.append("caterer")
             self.because("events", self.d["special"]["events"])
-        if not kinds:
+        if not kinds and not food_open:
             self.add(ORDER, "kinds")
         for k in kinds:
             self.kind_rule(k)
@@ -205,6 +207,29 @@ class _Decision:
         if len(kinds) > 1:
             self.because("same_premises", self.d["special"]["same_premises"])
         return self.result(kinds)
+
+    def food_rule(self, kinds):
+        """Turn the type of work and the food into kinds. Also say if the food is still open."""
+        food = [self.d["food_groups"][k] for k in self.f.get("food") or []]
+        picked = [k for k in self.f.get("work") or [] if "food_kind" in self.d["work_types"][k]]
+        for work in picked:
+            base = self.d["work_types"][work]["food_kind"]
+            for g in food:
+                # A maker of milk products is a dairy unit. A repacker or relabeller keeps that kind too.
+                if work != "make" or not g.get("kind"):
+                    kinds.append(base)
+        for g in food:
+            if g.get("kind") and (not picked or "only" not in g or set(g["only"]) & set(picked)):
+                kinds.append(g["kind"])
+        kinds = list(dict.fromkeys(kinds))
+        if any(g.get("unknown") for g in food):
+            self.because("food_not_listed", self.d["special"]["food_not_listed"])
+            self.add(ORDER, "product")
+        known = {k for w in picked for k in self.d["work_types"][w]["kinds"]}
+        food_open = bool(picked) and not food and not known & set(kinds)
+        if food_open:
+            self.add(ORDER, "food")
+        return kinds, food_open
 
     def kind_rule(self, key):
         kind, f = self.d["kinds"][key], self.f
@@ -317,6 +342,10 @@ class _Decision:
         text = {"id": q, **self.d["questions"][q]}
         if q == "kinds":   # the owner picks one or more types of work
             text["options"] = [{"id": k, **w} for k, w in self.d["work_types"].items()]
+        if q == "food":
+            work = set(self.f.get("work") or [])
+            text["options"] = [{"id": k, **g} for k, g in self.d["food_groups"].items()
+                               if not g.get("only") or set(g["only"]) & work]
         return text
 
     def fee(self, kinds, route, also):

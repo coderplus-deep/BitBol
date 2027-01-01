@@ -178,3 +178,56 @@ def test_owner_who_makes_and_also_relabels_still_needs_plant_papers():
     assert "Layout plan with sizes" not in decide({**facts, "work": ["own_brand"]})["documents"]
     with pytest.raises(ValueError):
         decide({**facts, "work": ["typo"]})
+
+
+FULL = {"online": ["none"], "events": "none", "states": 1, "place": "normal"}
+
+
+def food(work, groups, lakh=40):
+    return decide({**FULL, "work": work, "food": groups, "turnover": {"min": lakh * 100_000}})
+
+
+@pytest.mark.parametrize("work, groups, route", [
+    (["make"], ["bakery"], "basic"),
+    (["make"], ["dairy"], "basic"),
+    (["repack"], ["spices_sauces"], "basic"),
+    (["repack"], ["grains"], "basic"),          # packing atta is not milling it
+    (["make"], ["milling"], "state"),
+    (["make"], ["bakery", "supplement"], "central"),
+    (["own_brand"], ["supplement"], "central"),
+    (["own_brand"], ["sweets_snacks"], "unresolved"),
+    (["make"], ["not_listed"], "unresolved"),
+])
+def test_type_of_work_and_food_are_enough_to_pick_the_kind(work, groups, route):
+    assert food(work, groups)["route"] == route
+
+
+def test_unlisted_food_is_never_called_basic():
+    answer = food(["make"], ["bakery", "not_listed"])
+    assert [q["id"] for q in answer["questions"]] == ["product"]
+    assert "central" in answer["possible_routes"]
+
+
+def test_maker_is_asked_for_the_food_with_options():
+    def options(work):
+        asked = {q["id"]: q for q in decide({"work": work})["questions"]}
+        assert "kinds" not in asked
+        return [o["id"] for o in asked["food"]["options"]]
+    assert "milling" in options(["make"])
+    assert "milling" not in options(["repack"])      # a repacker does not mill
+    assert options(["make"])[-1] == "not_listed"
+
+
+def test_seller_is_not_asked_for_the_food():
+    assert "food" not in [q["id"] for q in decide({"work": ["sell"]})["questions"]]
+
+
+def test_food_groups_cover_every_category_on_the_sheet():
+    data = yaml.safe_load(RULES.read_text(encoding="utf-8"))
+    groups = data["food_groups"]
+    general = {c for g in groups.values() if "kind" not in g for c in g["codes"]}
+    # KoB sheet p.2-3, without 100 and 101, which go to not_listed
+    assert general == {"03", "04", "05", "06", "07", "10", "11", "12", "13.1", "13.2", "14", "15", "16", "18"}
+    for name, g in groups.items():
+        assert g["en"] and g["hi"], name
+        assert g.get("kind", "dairy") in data["kinds"], name

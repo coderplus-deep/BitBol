@@ -151,6 +151,11 @@ online:
      note: "No FSSAI document we found mentions Instagram or WhatsApp. We treat chat orders as normal selling, so turnover decides. An own website or app is different: that is Central."}
 
 special:
+  food_not_listed:
+    cite: [proprietary, "2.12.1"]
+    also: [[kob, "p.3, Proprietary Food and Non-specified food"], [product_list, "product search"]]
+    status: our_reading
+    note: "This food is not matched to FSSAI's list yet. A food with no FSSAI standard needs a Central Licence at any turnover, so the route stays open until the food is matched."
   events: {cite: [kob, "p.7, Caterer"], status: team_choice, note: "FSSAI defines a caterer by food for a group at an event, and gives no minimum number of events. We treat one item, such as a cake, with drop-off or pickup only as a normal sale. Setting up, plating, serving or sending a meal for the guests is catering."}
   multi_state: {cite: [kob, "p.9, Head Office/Registered Office"], also: [[faq2022, "Q31, Q44"]], status: official,
     note: "Premises in two or more States need a Central Licence for the head office, plus a registration or licence for each premises. Sending parcels to another State is not the same as having premises there (our reading)."}
@@ -173,12 +178,15 @@ licence_check:
 work_types:
   make:
     {en: I make or process food, hi: Khana banana ya process karna, next: {en: "What food do you make?", hi: "Kya banate ho?"},
+     food_kind: general_manufacturing,
      kinds: [general_manufacturing, dairy, oil, slaughter, meat, fish, food_additives, grain_milling, proprietary_food, health_supplement, non_specified_food, ayurveda_aahara, irradiation, export_unit, exporter_manufacturer, shg_member, coop_milk_producer]}
   repack:
     {en: I buy in bulk and repack in smaller packs, hi: Thok mein lekar chhote pack banana, next: {en: "What food do you repack?", hi: "Kaunsa khana repack karte ho?"},
+     food_kind: repacker,
      kinds: [repacker, dairy, oil, slaughter, meat, fish, food_additives, grain_milling, proprietary_food, health_supplement, non_specified_food, ayurveda_aahara, irradiation]}
   own_brand:
     {en: "Another company makes or packs it, I sell it under my brand", hi: "Doosri company banati ya pack karti hai, brand mera hai", next: {en: "What food is it?", hi: "Kaunsa khana hai?"},
+     food_kind: relabeller,
      kinds: [relabeller, dairy, oil, slaughter, meat, fish, food_additives, grain_milling, proprietary_food, health_supplement, non_specified_food, ayurveda_aahara, irradiation]}
   cook_and_serve:
     {en: "I cook and serve meals or snacks (restaurant, tiffin, catering, stall)", hi: "Khana pakakar khilana (restaurant, tiffin, catering, stall)", next: {en: "What kind of place is it?", hi: "Kis tarah ki jagah hai?"},
@@ -193,9 +201,39 @@ work_types:
     {en: I import or export food, hi: Khana import ya export karna, next: {en: "Do you import, export what you buy, or export what you make?", hi: "Import karte ho, kharid kar export, ya khud banakar export?"},
      kinds: [importer, merchant_exporter, export_unit, exporter_manufacturer]}
 
+# The foods an owner can pick after make, repack or own_brand. Codes are FSSAI's food categories.
+# The app shows the first six, then "more". The owner can also say or type the food: AI suggests
+# a group, and the owner confirms it.
+# No `kind` here means ordinary food, so the kind comes from the type of work (`food_kind`).
+# FSSAI's categories 100 and 101 (other standardised foods, hemp seed) have no button; they go to not_listed.
+food_groups:
+  bakery: {en: "Bread, cake, biscuit, khari", hi: "Bread, cake, biscuit, khari", codes: ["07"]}
+  sweets_snacks: {en: "Mithai, namkeen, khakhra, chips", hi: "Mithai, namkeen, khakhra, chips", codes: ["15", "18"]}
+  spices_sauces: {en: "Masala, salt, sauce, soup", hi: "Masala, namak, sauce, soup", codes: ["12"]}
+  fruit_vegetables: {en: "Pickle, jam, dry fruit, fruit, vegetables, whole dal", hi: "Achaar, jam, dry fruit, phal, sabzi, sabut dal", codes: ["04"]}
+  dairy: {en: "Milk, curd, paneer, ghee, ice cream", hi: "Doodh, dahi, paneer, ghee, ice cream", codes: ["01"], kind: dairy, note: "Milk sweets such as peda are under sweets (18)."}
+  chocolate_candy: {en: "Chocolate, toffee, mouth freshener", hi: "Chocolate, toffee, mukhwas", codes: ["05"]}
+  grains: {en: "Flour, rice, poha, pasta, batter (not milled by you)", hi: "Atta, chawal, poha, pasta, batter (khud nahi peeste)", codes: ["06"]}
+  milling: {en: "I mill grain or dal (atta chakki, dal mill)", hi: "Main anaaj ya dal peesta hoon (atta chakki, dal mill)", codes: ["06"], kind: grain_milling, only: [make]}
+  drinks: {en: "Juice, sherbet, tea, coffee, water, alcohol", hi: "Juice, sharbat, chai, coffee, paani, sharaab", codes: ["14"]}
+  ready_food: {en: "Ready-made meals", hi: "Taiyaar khana", codes: ["16"]}
+  honey_sugar: {en: "Honey, sugar, jaggery", hi: "Shahad, cheeni, gud", codes: ["11"]}
+  eggs: {en: "Eggs", hi: "Ande", codes: ["10"]}
+  ices: {en: "Ice candy, sorbet (no milk)", hi: "Ice candy, baraf gola (bina doodh)", codes: ["03"]}
+  baby_food: {en: "Baby food", hi: "Bachchon ka khana", codes: ["13.1", "13.2"]}
+  oil: {en: "Cooking oil", hi: "Khane ka tel", codes: ["02"], kind: oil}
+  meat: {en: "Meat and chicken", hi: "Meat aur chicken", codes: ["08"], kind: meat}
+  fish: {en: "Fish and seafood", hi: "Machhli aur seafood", codes: ["09"], kind: fish}
+  additives: {en: "Food colour, flavour or other additive", hi: "Khane ka rang, flavour ya additive", codes: ["99"], kind: food_additives}
+  supplement: {en: "Protein, vitamin or health supplement", hi: "Protein, vitamin ya health supplement", codes: ["13.3", "13.4", "13.5", "13.6"], kind: health_supplement}
+  ayurveda: {en: "Ayurveda Aahara", hi: "Ayurveda Aahara", codes: [], kind: ayurveda_aahara}
+  not_listed: {en: "My food is not here, or I am not sure", hi: "Mera khana yahan nahi hai, ya pata nahi", codes: [], unknown: true}
+
 # Questions BitBol asks. The Hinglish lines are drafts.
 questions:
   kinds: {en: "What type of work do you do? You can pick more than one.", hi: "Aap kaunsa kaam karte ho? Ek se zyada bhi chun sakte ho."}
+  food: {en: "Which food is it? Pick one, or just tell me. You can pick more than one.", hi: "Kaunsa khana hai? Ek chuno, ya bas bol do. Ek se zyada bhi chun sakte ho."}
+  product: {en: "I cannot match your food to FSSAI's list yet. What is it called, and what is it made of?", hi: "Aapka khana FSSAI ki list mein abhi nahi mila. Uska naam kya hai, aur kis se banta hai?"}
   turnover: {en: "What was your total sale last year, April to March?", hi: "Pichle saal April se March tak kul kitne ki bikri hui?"}
   unit: {en: "Is that in lakh or in thousand?", hi: "Yeh lakh mein hai ya hazaar mein?"}
   period: {en: "Is that for one month or for the whole year?", hi: "Yeh ek mahine ka hai ya poore saal ka?"}
@@ -250,3 +288,5 @@ sources:
   reg_documents: {title: Documents required for Registration Certificate, date: undated, sha256: a06d290eecea, url: "https://foscos.fssai.gov.in/assets/docs/DocumentsrequiredforRegistrationCertificate.pdf"}
   relabeller_guide: {title: FoSCoS guide for relabellers, date: 2022-09-03, sha256: a978a0c87f7a, url: "https://foscos.fssai.gov.in/assets/docs/fbo/Relabeller.pdf", note: The date is when the file was made. It is older than the 2026 limits.}
   doc_order: {title: Order on documents for each kind of business, date: 2021-03-19, sha256: 0f5aebccb88f, url: "https://foscos.fssai.gov.in/assets/docs/DocumentListMarch.pdf"}
+  food_codes: {title: Food product categories used for licensing, date: 2025-01-13, sha256: 09678fd0cf4b, url: "https://foscos.fssai.gov.in/assets/docs/Compiled%20FPC_FoSCoS.pdf", note: "The date is when the file was made. FSSAI says it is for information only."}
+  product_list: {title: FSSAI standardised food products search, date: live page, url: "https://foscos.fssai.gov.in/standard-product", note: "A live search by product name, not a file, so there is no checksum."}
