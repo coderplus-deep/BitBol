@@ -302,7 +302,7 @@ class _Decision:
             "possible_routes": possible if route == "unresolved" else [route],
             "also_needed": also,
             "yearly_fee_rs": self.fee(kinds, route, also),
-            "questions": [{"id": q, **self.d["questions"][q]} for q in self.ask],
+            "questions": [self.ask_text(q) for q in self.ask],
             "reasons": self.reasons,
             "send_to_rag": self.passages(kinds, route, check),
             "documents": self.documents(kinds, route),
@@ -310,6 +310,12 @@ class _Decision:
             "rulebook_version": self.d["version"],
             "disclaimer": "This is guidance, not an approval. Nothing has been submitted.",
         }
+
+    def ask_text(self, q):
+        text = {"id": q, **self.d["questions"][q]}
+        if q == "kinds":   # the owner picks one or more types of work
+            text["options"] = [{"id": k, **w} for k, w in self.d["work_types"].items()]
+        return text
 
     def fee(self, kinds, route, also):
         if route == "unresolved":

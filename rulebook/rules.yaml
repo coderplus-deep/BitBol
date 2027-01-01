@@ -166,9 +166,35 @@ licence_check:
   lower: {text: "You may move to a lower type. FSSAI says moves caused by the new limits need no fee and no approval, and the number stays the same. You may also keep the higher type if you wish.", cite: [faq2026, "Q6, Q7, Q10, Q11"], also: [[faq2022, "Q118"]]}
   higher: {text: "You may need a higher type. Apply to change it before you start the new activity.", cite: [regulations, "2.1.9(1), p.8"], also: [[faq2022, "Q68, Q94"]]}
 
+# The first question: what type of work does the owner do? They can pick more than one.
+# The first three come under "Manufacturer" in FSSAI's sheet. `kinds` are the business types each pick can lead to,
+# and `next` finds the right one. For repack and own_brand, the first kind always applies; a special food is added to it.
+work_types:
+  make:
+    {en: I make or process food, hi: Khana banana ya process karna, next: {en: "What food do you make?", hi: "Kya banate ho?"},
+     kinds: [general_manufacturing, dairy, oil, slaughter, meat, fish, food_additives, grain_milling, proprietary_food, health_supplement, non_specified_food, ayurveda_aahara, irradiation, export_unit, exporter_manufacturer, shg_member, coop_milk_producer]}
+  repack:
+    {en: I buy in bulk and repack in smaller packs, hi: Thok mein lekar chhote pack banana, next: {en: "What food do you repack?", hi: "Kaunsa khana repack karte ho?"},
+     kinds: [repacker, dairy, oil, slaughter, meat, fish, food_additives, grain_milling, proprietary_food, health_supplement, non_specified_food, ayurveda_aahara, irradiation]}
+  own_brand:
+    {en: "Another company makes or packs it, I sell it under my brand", hi: "Doosri company banati ya pack karti hai, brand mera hai", next: {en: "What food is it?", hi: "Kaunsa khana hai?"},
+     kinds: [relabeller, dairy, oil, slaughter, meat, fish, food_additives, grain_milling, proprietary_food, health_supplement, non_specified_food, ayurveda_aahara, irradiation]}
+  cook_and_serve:
+    {en: "I cook and serve meals or snacks (restaurant, tiffin, catering, stall)", hi: "Khana pakakar khilana (restaurant, tiffin, catering, stall)", next: {en: "What kind of place is it?", hi: "Kis tarah ki jagah hai?"},
+     kinds: [restaurant, home_canteen, caterer, stall, tea_snack_stall, hawker, food_vending_establishment, dhaba, hotel, canteen, boarding_house, banquet_hall, religious_stall, midday_caterer, midday_canteen, anganwadi]}
+  sell:
+    {en: "I sell food (shop, wholesale, distribution, online platform)", hi: "Khana bechna (dukaan, thok, distribution, online platform)", next: {en: "Do you sell to customers, to shops, or run a platform?", hi: "Customer ko bechte ho, dukaanon ko, ya platform chalate ho?"},
+     kinds: [retailer, wholesaler, distributor, direct_seller, vending_agency, ecommerce]}
+  store_or_move:
+    {en: I store or transport food, hi: Khana store ya transport karna, next: {en: "Is it a normal godown, cold storage or transport?", hi: "Normal godown, cold storage ya transport?"},
+     kinds: [storage, cold_storage, controlled_storage, transport]}
+  import_export:
+    {en: I import or export food, hi: Khana import ya export karna, next: {en: "Do you import, export what you buy, or export what you make?", hi: "Import karte ho, kharid kar export, ya khud banakar export?"},
+     kinds: [importer, merchant_exporter, export_unit, exporter_manufacturer]}
+
 # Questions BitBol asks. The Hinglish lines are drafts.
 questions:
-  kinds: {en: "What food do you sell? Do you make it, repack it, or get it made for your brand?", hi: "Aap kya bechte ho? Khud banate ho, pack karte ho, ya apne brand ke liye banwate ho?"}
+  kinds: {en: "What type of work do you do? You can pick more than one.", hi: "Aap kaunsa kaam karte ho? Ek se zyada bhi chun sakte ho."}
   turnover: {en: "What was your total sale last year, April to March?", hi: "Pichle saal April se March tak kul kitne ki bikri hui?"}
   unit: {en: "Is that in lakh or in thousand?", hi: "Yeh lakh mein hai ya hazaar mein?"}
   period: {en: "Is that for one month or for the whole year?", hi: "Yeh ek mahine ka hai ya poore saal ka?"}

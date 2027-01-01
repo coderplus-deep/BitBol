@@ -160,3 +160,13 @@ def test_relabeller_gives_the_makers_noc_instead_of_plant_papers():
 def test_plant_papers_only_when_the_owner_makes_or_packs(kinds, plant):
     got = decide({**FACTS["own-brand-3cr"], "kinds": kinds})["documents"]
     assert ("Layout plan with sizes" in got) is plant
+
+
+def test_first_question_offers_every_type_of_work():
+    asked = decide({})["questions"][0]
+    assert asked["id"] == "kinds"
+    assert [o["id"] for o in asked["options"]][:3] == ["make", "repack", "own_brand"]
+    for o in asked["options"]:
+        assert o["en"] and o["hi"] and o["next"]["en"] and o["next"]["hi"]
+    offered = {k for o in asked["options"] for k in o["kinds"]}
+    assert offered == set(Rulebook().data["kinds"])   # no business type is out of reach
