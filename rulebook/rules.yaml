@@ -22,11 +22,12 @@ routes:            # lowest to highest
   unresolved: {name: Unresolved, form: none, authority: Ask the food safety officer}
 
 # Choices the team can change without touching code. Pick one of the words in team_choice_options.
+# All four were decided by Deep on 1 Jan 2027.
 team_choices:
-  marketplace_sellers: normal        # decided by Deep, 1 Jan 2027
-  social_media_sellers: unresolved
-  event_product_only: normal         # a cake or sweets box sold for an event, nothing served
-  no_full_year: provisional
+  marketplace_sellers: normal        # sells only through Swiggy or Zomato
+  social_media_sellers: normal       # takes orders on Instagram or WhatsApp, no own website
+  event_product_only: normal         # a cake or sweets box, drop-off or pickup only, no set-up or serving
+  no_full_year: provisional          # use the owner's estimate; near a limit it is Unresolved
 team_choice_options:
   marketplace_sellers: [normal, unresolved, central]
   social_media_sellers: [normal, unresolved, central]
@@ -52,6 +53,9 @@ kinds:
   general_manufacturing:
     {name: "Making or repacking food (bakery, sweets, snacks, chocolate, spices, pickles)", group: making, bands: standard,
      cite: [kob, "p.2-3, General manufacturing"], status: official}
+  relabeller:
+    {name: Own brand on food that another licensed maker makes and packs, group: making, bands: exempt, cite: [kob, "p.1, Relabeller"], also: [[faq2022, "Q71, Q84"]], status: our_reading,
+     note: "The FAQ says a relabeller needs a Licence, and Form A for Registration does not list relabelling. The sheet gives no separate limit, so we do not pick a route."}
   dairy: {name: Milk and milk products, group: making, bands: standard, cite: [kob, "p.1, Dairy units"], status: official}
   oil: {name: Vegetable oil processing, group: making, bands: standard, cite: [kob, "p.1, Vegetable Oil Processing Units"], status: official}
   slaughter: {name: Slaughtering unit, group: making, bands: standard, cite: [kob, "p.1-2, Slaughtering unit"], status: official}
@@ -134,10 +138,10 @@ online:
      note: "An e-commerce licence is needed as well, so the highest route is Central."}
   social:
     {label: Takes orders on Instagram or WhatsApp, choice: social_media_sellers, cite: [kob, "p.6, E-Commerce"], also: [[faq2022, "Q80, Q117"]], status: team_choice,
-     note: "No FSSAI document we found mentions Instagram or WhatsApp. If this is e-commerce, the route is Central. If not, turnover decides."}
+     note: "No FSSAI document we found mentions Instagram or WhatsApp. We treat chat orders as normal selling, so turnover decides. An own website or app is different: that is Central."}
 
 special:
-  events: {cite: [kob, "p.7, Caterer"], status: team_choice, note: "FSSAI defines a caterer by food for a group at an event, and gives no minimum number of events."}
+  events: {cite: [kob, "p.7, Caterer"], status: team_choice, note: "FSSAI defines a caterer by food for a group at an event, and gives no minimum number of events. We treat one item, such as a cake, with drop-off or pickup only as a normal sale. Setting up, plating, serving or sending a meal for the guests is catering."}
   multi_state: {cite: [kob, "p.9, Head Office/Registered Office"], also: [[faq2022, "Q31, Q44"]], status: official,
     note: "Premises in two or more States need a Central Licence for the head office, plus a registration or licence for each premises. Sending parcels to another State is not the same as having premises there (our reading)."}
   street_vendor: {cite: [regulations, "2.1.1(7), p.3-4"], also: [[faq2026, "Q8"]], status: official,
@@ -145,7 +149,7 @@ special:
   turnover_bands: {cite: [order, "para 3"], status: official}
   same_premises: {cite: [faq2022, "Q1, Q68"], status: our_reading, note: "One premises holds one licence for all its activities, so the highest route wins. Turnover is counted for the whole premises (our reading)."}
   each_branch: {cite: [faq2022, "Q31, Q44"], status: official, note: Each branch is checked on its own turnover.}
-  new_business: {cite: [regulations, "Form A, item (h)"], status: team_choice, note: "We found no FSSAI rule on estimating turnover for a new business."}
+  new_business: {cite: [regulations, "Form A, items (g) and (h), p.13"], status: team_choice, note: "We found no FSSAI rule on estimating turnover for a new business. We use the owner's yearly estimate, and ask for any proof. Near a limit, the answer is Unresolved."}
 
 # Already holds a licence? This powers "Is your FSSAI licence still right?"
 licence_check:
@@ -161,12 +165,13 @@ questions:
   period: {en: "Is that for one month or for the whole year?", hi: "Yeh ek mahine ka hai ya poore saal ka?"}
   exact: {en: "You are close to a limit. What is the exact yearly figure?", hi: "Aap limit ke paas ho. Saal ka sahi aankda kya hai?"}
   range: {en: "Your range crosses a limit. What was last year's total?", hi: "Aapki range limit ke dono taraf hai. Pichle saal ka total kitna tha?"}
-  estimate: {en: "You have no full year yet. How much do you expect to sell in your first 12 months?", hi: "Abhi poora saal nahi hua. Pehle 12 mahine mein kitni bikri hogi, andaaz?"}
+  estimate: {en: "You have no full year yet. How much do you expect to sell in your first 12 months? Any invoices, bills or an Excel sheet will help.", hi: "Abhi poora saal nahi hua. Pehle 12 mahine mein kitni bikri hogi, andaaz? Bill, invoice ya Excel sheet ho to dikhaiye."}
+  proof: {en: "Your estimate is close to a limit, so I cannot pick a route yet. Can you share invoices, bills or an Excel sheet of your sales?", hi: "Aapka andaaz limit ke paas hai, isliye abhi route nahi bata sakta. Kya aap invoice, bill ya sales ki Excel sheet de sakte ho?"}
   confirm: {en: "Did I get this right?", hi: "Maine sahi samjha?"}
   online: {en: "Do you sell online? On Swiggy or Zomato, your own website, or Instagram and WhatsApp?", hi: "Online bechte ho? Swiggy-Zomato, apni website, ya Instagram-WhatsApp?"}
-  events: {en: "For weddings or parties, do you serve or bring food for the guests, or only sell an item like a cake?", hi: "Shaadi ya party mein mehmaanon ke liye khana dete ho, ya sirf cake jaisa item bechte ho?"}
+  events: {en: "For weddings or parties, do you bring a meal, set up, plate or serve? Or only drop off an item like a cake?", hi: "Shaadi ya party mein khana le jaate, lagaate ya parosate ho? Ya sirf cake jaisa item dete ho?"}
   stars: {en: "How many stars does the hotel have? If none, say none.", hi: "Hotel kitne star ka hai?"}
-  states: {en: "Do you have a kitchen, shop or godown in more than one State?", hi: "Ek se zyada rajya mein kitchen, dukaan ya godown hai?"}
+  states: {en: "Do you have a kitchen, shop or godown in more than one State? Count a hired godown too.", hi: "Ek se zyada rajya mein kitchen, dukaan ya godown hai? Kiraye ka godown bhi giniye."}
   place: {en: "Is it inside an airport, port, railway station or Central Government office?", hi: "Kya yeh airport, railway station ya Central Government office ke andar hai?"}
   other_kind: {en: "Your sale is above this category's limit. Do you have seating, or sell from a shop?", hi: "Bikri is category ki limit se upar hai. Baithne ki jagah hai, ya dukaan se bechte ho?"}
   officer: {en: "FSSAI's papers are not clear here. Shall I draft a question for the food safety officer?", hi: "Yahan FSSAI ke kagaz saaf nahi hain. Kya main food safety officer ke liye sawaal likh doon?"}

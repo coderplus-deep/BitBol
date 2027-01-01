@@ -54,7 +54,8 @@ FACTS = {c["id"]: facts_of(c) for c in DATA["cases"]}
 @pytest.mark.parametrize("choice, value, case, route", [
     ("marketplace_sellers", "unresolved", "cloud-kitchen-on-swiggy", "unresolved"),
     ("marketplace_sellers", "central", "cloud-kitchen-on-swiggy", "central"),
-    ("social_media_sellers", "normal", "interview-8-instagram-chocolates", "basic"),
+    ("social_media_sellers", "unresolved", "interview-8-instagram-chocolates", "unresolved"),
+    ("social_media_sellers", "central", "interview-8-instagram-chocolates", "central"),
     ("event_product_only", "state", "wedding-cake-only", "state"),
     ("event_product_only", "unresolved", "wedding-cake-only", "unresolved"),
     ("no_full_year", "unresolved", "new-shop-estimate", "unresolved"),

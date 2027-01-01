@@ -12,7 +12,7 @@ cases:
   - {id: interview-5-puff-shop, said: "25 to 30 in a year, 20 to 35 at most (unit not said)", facts: {kinds: [general_manufacturing], turnover: {min: 20, max: 35, unit_clear: false}, current: state}, route: unresolved, ask: [unit]}
   - {id: interview-6-tiffin, said: "15 to 18 lakh a year", facts: {kinds: [home_canteen], turnover: {min: 15 L, max: 18 L}}, route: basic}
   - {id: interview-7-sweet-shop, said: "about 1.5 crore", facts: {kinds: [general_manufacturing, retailer], turnover: {min: 1.5 Cr}, current: state}, route: unresolved, ask: [exact]}
-  - {id: interview-8-instagram-chocolates, said: "12.5 lakh, orders on Instagram", facts: {kinds: [general_manufacturing], turnover: {min: 12.5 L}, online: [social], current: basic}, route: unresolved, ask: [officer], possible: [basic, central]}
+  - {id: interview-8-instagram-chocolates, said: "12.5 lakh, orders on Instagram", facts: {kinds: [general_manufacturing], turnover: {min: 12.5 L}, online: [social], current: basic}, route: basic, check: same}
 
   # --- the same interviews after the follow-up question ---
   - {id: puff-shop-confirms-lakh, said: "yes, lakh", facts: {kinds: [general_manufacturing], turnover: {min: 20 L, max: 35 L}, current: state}, route: basic, check: lower}
@@ -39,6 +39,9 @@ cases:
   # --- online, events, places ---
   - {id: cloud-kitchen-on-swiggy, said: "only on Swiggy, 40 lakh", facts: {kinds: [restaurant], online: [marketplace], turnover: {min: 40 L}}, route: basic}
   - {id: bakery-own-website, said: "orders on my own website, 20 lakh", facts: {kinds: [general_manufacturing], online: [own_site], turnover: {min: 20 L}}, route: central}
+  - {id: whatsapp-snacks-2cr, said: "WhatsApp orders, 2 crore", facts: {kinds: [general_manufacturing], online: [social], turnover: {min: 2 Cr}}, route: state}
+  - {id: instagram-and-own-website, said: "Instagram and my own website, 12 lakh", facts: {kinds: [general_manufacturing], online: [social, own_site], turnover: {min: 12 L}}, route: central}
+  - {id: own-brand-made-by-others, said: "another company makes and packs it for my brand, 20 lakh", facts: {kinds: [relabeller], turnover: {min: 20 L}}, route: unresolved, ask: [officer]}
   - {id: wedding-cake-only, said: "I only sell cakes for weddings, 40 lakh", facts: {kinds: [general_manufacturing], events: product_only, turnover: {min: 40 L}}, route: basic}
   - {id: home-baker-starts-catering, said: "40 lakh, and now we serve food at weddings", facts: {kinds: [general_manufacturing], events: serves_guests, turnover: {min: 40 L}, current: basic}, route: state, check: higher}
   - {id: kitchens-in-two-states, said: "kitchens in Gujarat and Maharashtra, 40 lakh here", facts: {kinds: [restaurant], states: 2, turnover: {min: 40 L}}, route: central, also: basic}
@@ -52,5 +55,5 @@ cases:
   - {id: no-turnover, said: "I run a restaurant", facts: {kinds: [restaurant]}, route: unresolved, ask: [turnover]}
   - {id: figure-not-confirmed, said: "40 lakh, not read back yet", facts: {kinds: [restaurant], turnover: {min: 40 L}, unconfirmed: [turnover]}, route: unresolved, ask: [confirm]}
   - {id: new-shop-estimate, said: "opening next month, maybe 30 lakh in a year", facts: {kinds: [restaurant], turnover: {min: 30 L, period: estimate}}, route: basic, provisional: true}
-  - {id: new-shop-estimate-near-limit, said: "opening soon, maybe 1.4 crore", facts: {kinds: [restaurant], turnover: {min: 1.4 Cr, period: estimate}}, route: unresolved}
+  - {id: new-shop-estimate-near-limit, said: "opening soon, maybe 1.4 crore", facts: {kinds: [restaurant], turnover: {min: 1.4 Cr, period: estimate}}, route: unresolved, ask: [proof]}
   - {id: self-help-group-member, said: "I make papad at home for a registered women's group", facts: {kinds: [shg_member], turnover: {min: 1 L}}, route: unresolved, ask: [officer]}

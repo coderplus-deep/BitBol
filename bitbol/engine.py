@@ -11,7 +11,7 @@ A missing fact means "not asked yet".
                  leave max out for one figure; max None means "1 crore plus"
                  period: year | month | part_year | estimate
   online         list of: none, marketplace, own_site, social
-  events         none | product_only | serves_guests
+  events         none | product_only (drop-off or pickup) | serves_guests (meal, set-up or serving)
   states         number of States with a kitchen, shop or godown
   place          normal | airport_or_seaport | railway_station | central_government_office
   stars          hotel stars, 0 if none
@@ -173,6 +173,8 @@ class _Decision:
             start = edge
         if bands[-1][1] == "unresolved" and lo > self.limit(bands[-2][0]):
             return routes, ["other_kind" if len(bands) == 2 else "officer"]
+        if period == "estimate":         # no full year, so there is no exact figure to ask for
+            return routes, ["proof"]
         return routes, ["range" if lo != hi else "exact"]
 
     @staticmethod
