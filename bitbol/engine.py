@@ -230,6 +230,12 @@ class _Decision:
                 self.add(["basic"])
                 return self.because("street_vendor", self.d["special"]["street_vendor"])
         routes, asks = self.bands_routes(bands)
+        choice = self.choices[kind["small_choice"]] if kind.get("small_choice") else "basic"
+        if choice != "basic" and "basic" in routes:
+            # FSSAI's papers say Licence, so the next band's route may apply instead of Basic
+            licence = self.d["bands"][bands][1][1]
+            asks = [*(asks if len(routes) > 1 else []), *(["officer"] if choice == "unresolved" else [])]
+            routes = (routes | {licence}) - (set() if choice == "unresolved" else {"basic"})
         self.add(routes, *asks)
         self.because(rule_id, rule)
         if len(self.d["bands"][bands]) > 1:
@@ -341,8 +347,8 @@ class _Decision:
             return []
         if route == "basic":
             return ["basic"]
-        groups = {self.d["kinds"][k]["group"] for k in kinds}
-        lists = ["licence_all"] + [f"licence_{g}" for g in ("making", "service") if g in groups]
+        used = {p for k in kinds for p in self.d["kinds"][k].get("papers", [f"licence_{self.d['kinds'][k]['group']}"])}
+        lists = ["licence_all"] + [p for p in ("licence_making", "licence_repacker", "licence_relabeller", "licence_service") if p in used]
         return lists + (["licence_central_extra"] if route == "central" else [])
 
     def documents(self, kinds, route):

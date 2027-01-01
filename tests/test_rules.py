@@ -59,6 +59,9 @@ FACTS = {c["id"]: facts_of(c) for c in DATA["cases"]}
     ("event_product_only", "state", "wedding-cake-only", "state"),
     ("event_product_only", "unresolved", "wedding-cake-only", "unresolved"),
     ("no_full_year", "unresolved", "new-shop-estimate", "unresolved"),
+    ("small_relabeller", "basic", "own-brand-made-by-others", "basic"),
+    ("small_relabeller", "state", "own-brand-made-by-others", "state"),
+    ("small_relabeller", "state", "own-brand-at-a-station", "central"),
 ])
 def test_team_choices_change_the_answer(choice, value, case, route):
     assert Rulebook(**{choice: value}).decide(FACTS[case])["route"] == route
@@ -72,7 +75,7 @@ def test_every_rule_points_to_a_listed_source_and_band():
         for doc, where in [rule["cite"], *rule.get("also", [])]:
             assert doc in d["sources"] and where
     fields = {"name", "label", "group", "bands", "cite", "also", "status", "note", "street", "central_from_stars",
-              "choice", "route", "service", "other", "authority", "text", "items"}
+              "choice", "small_choice", "papers", "route", "service", "other", "authority", "text", "items"}
     for rule in rules:   # an unquoted comma in the YAML cuts a name short and leaves a stray field
         assert set(rule) <= fields, rule
     for kind in d["kinds"].values():
@@ -141,3 +144,10 @@ def test_unconfirmed_two_state_answer_still_shows_central():
     got = decide({**FACTS["kitchens-in-two-states"], "unconfirmed": ["turnover"]})
     assert got["route"] == "unresolved" and "central" in got["possible_routes"]
     assert got["also_needed"][0]["possible"] == ["basic"]
+
+
+def test_relabeller_gives_the_makers_noc_instead_of_plant_papers():
+    own_brand = decide(FACTS["own-brand-3cr"])["documents"]
+    repacker = decide(FACTS["repacks-dry-fruit-2cr"])["documents"]
+    assert any("NOC (consent letter)" in d for d in own_brand) and "Layout plan with sizes" not in own_brand
+    assert any("undertaking" in d for d in repacker) and "Layout plan with sizes" in repacker

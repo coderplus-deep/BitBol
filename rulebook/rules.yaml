@@ -22,17 +22,19 @@ routes:            # lowest to highest
   unresolved: {name: Unresolved, form: none, authority: Ask the food safety officer}
 
 # Choices the team can change without touching code. Pick one of the words in team_choice_options.
-# All four were decided by Deep on 1 Jan 2027.
+# The first four were decided by Deep on 1 Jan 2027. small_relabeller is a suggestion, not decided yet.
 team_choices:
   marketplace_sellers: normal        # sells only through Swiggy or Zomato
   social_media_sellers: normal       # takes orders on Instagram or WhatsApp, no own website
   event_product_only: normal         # a cake or sweets box, drop-off or pickup only, no set-up or serving
   no_full_year: provisional          # use the owner's estimate; near a limit it is Unresolved
+  small_relabeller: unresolved       # own brand made by others, up to Rs 1.5 crore: Basic or State?
 team_choice_options:
   marketplace_sellers: [normal, unresolved, central]
   social_media_sellers: [normal, unresolved, central]
   event_product_only: [normal, unresolved, state]
   no_full_year: [provisional, unresolved]
+  small_relabeller: [unresolved, basic, state]
 
 # Turnover bands. Each band is [limit, route, yearly fee in Rs]; "none" means no upper limit.
 bands:
@@ -51,11 +53,17 @@ bands:
 kinds:
   # --- making food ---
   general_manufacturing:
-    {name: "Making or repacking food (bakery, sweets, snacks, chocolate, spices, pickles)", group: making, bands: standard,
+    {name: "Making food (bakery, sweets, snacks, chocolate, spices, pickles)", group: making, bands: standard,
      cite: [kob, "p.2-3, General manufacturing"], status: official}
+  repacker:
+    {name: "Repacker (buys food in bulk and packs it in smaller packs, food unchanged)", group: making, bands: standard, papers: [licence_making, licence_repacker],
+     cite: [kob, "p.1, Repacker; p.2, General manufacturing: Repacking"], also: [[faq2022, "Q83"]], status: official,
+     note: FSSAI counts a repacker as a manufacturer.}
+  # For a special product (milk, supplement, proprietary food) add that kind too. The highest route wins.
   relabeller:
-    {name: Own brand on food that another licensed maker makes and packs, group: making, bands: exempt, cite: [kob, "p.1, Relabeller"], also: [[faq2022, "Q71, Q84"]], status: our_reading,
-     note: "The FAQ says a relabeller needs a Licence, and Form A for Registration does not list relabelling. The sheet gives no separate limit, so we do not pick a route."}
+    {name: Relabeller (own brand on food that another company makes or packs), group: making, bands: standard, small_choice: small_relabeller, papers: [licence_relabeller],
+     cite: [kob, "p.1, Relabeller"], also: [[faq2022, "Q71, Q84"], [relabeller_guide, "Steps 4, 7, 8 and 12"]], status: our_reading,
+     note: "FSSAI counts a relabeller as a manufacturer, and its guide files it under General manufacturing. So State applies above Rs 1.5 crore and Central above Rs 50 crore. Below that FSSAI is not clear: its FAQ says Licence, but the sheet allows Registration for small makers. The application is for the head office only."}
   dairy: {name: Milk and milk products, group: making, bands: standard, cite: [kob, "p.1, Dairy units"], status: official}
   oil: {name: Vegetable oil processing, group: making, bands: standard, cite: [kob, "p.1, Vegetable Oil Processing Units"], status: official}
   slaughter: {name: Slaughtering unit, group: making, bands: standard, cite: [kob, "p.1-2, Slaughtering unit"], status: official}
@@ -159,7 +167,7 @@ licence_check:
 
 # Questions BitBol asks. The Hinglish lines are drafts.
 questions:
-  kinds: {en: "What food do you make or sell, and how?", hi: "Aap kya banate ya bechte ho, aur kaise?"}
+  kinds: {en: "What food do you sell? Do you make it, repack it, or get it made for your brand?", hi: "Aap kya bechte ho? Khud banate ho, pack karte ho, ya apne brand ke liye banwate ho?"}
   turnover: {en: "What was your total sale last year, April to March?", hi: "Pichle saal April se March tak kul kitne ki bikri hui?"}
   unit: {en: "Is that in lakh or in thousand?", hi: "Yeh lakh mein hai ya hazaar mein?"}
   period: {en: "Is that for one month or for the whole year?", hi: "Yeh ek mahine ka hai ya poore saal ka?"}
@@ -186,6 +194,15 @@ documents:
   licence_making:
     cite: [doc_order, "Annexure I, B1"]
     items: [Layout plan with sizes, Photos of the unit, "Equipment list with capacity and horse power", "Water test report, if water is an ingredient", Recall plan]
+  licence_repacker:
+    cite: [doc_order, "Annexure I, B2"]
+    also: [[faq2022, "Q120"]]
+    items: ["Original maker's NOC if the label shows their name, otherwise your own undertaking"]
+  licence_relabeller:
+    cite: [doc_order, "Annexure I, B1 and B2"]
+    also: [[relabeller_guide, "Steps 8 and 13"]]
+    items: ["NOC (consent letter) from each maker", "Each maker's FSSAI licence number and the quantity they make for you", Recall plan]
+    note: The maker's NOC replaces the layout plan, photos, equipment list and water test.
   licence_service:
     cite: [doc_order, "Annexure I, A2"]
     items: ["Water test report, if water is an ingredient"]
@@ -203,4 +220,5 @@ sources:
   amendment_notice: {title: Notice on the 2021 amendment (e-commerce), date: 2024-07, sha256: 1c7d429ddf4a, url: "https://fssai.gov.in/upload/advisories/2024/07/669a5e5daca83direction%20merged.pdf", note: "Says enforcement starts only after final notification. Its e-commerce text is not in the December 2026 compendium."}
   proprietary: {title: "Food Products Standards, 2.12 Proprietary Food", date: undated copy, sha256: 3234ec3f634d, url: "https://www.fssai.gov.in/upload/uploadfiles/files/13_%20Chapter%202_12%20(Proprietary%20Food).pdf"}
   reg_documents: {title: Documents required for Registration Certificate, date: undated, sha256: a06d290eecea, url: "https://foscos.fssai.gov.in/assets/docs/DocumentsrequiredforRegistrationCertificate.pdf"}
+  relabeller_guide: {title: FoSCoS guide for relabellers, date: 2022-09-03, sha256: a978a0c87f7a, url: "https://foscos.fssai.gov.in/assets/docs/fbo/Relabeller.pdf", note: The date is when the file was made. It is older than the 2026 limits.}
   doc_order: {title: Order on documents for each kind of business, date: 2021-03-19, sha256: 0f5aebccb88f, url: "https://foscos.fssai.gov.in/assets/docs/DocumentListMarch.pdf"}
