@@ -170,3 +170,11 @@ def test_first_question_offers_every_type_of_work():
         assert o["en"] and o["hi"] and o["next"]["en"] and o["next"]["hi"]
     offered = {k for o in asked["options"] for k in o["kinds"]}
     assert offered == set(Rulebook().data["kinds"])   # no business type is out of reach
+
+
+def test_owner_who_makes_and_also_relabels_still_needs_plant_papers():
+    facts = {**FACTS["own-brand-3cr"], "kinds": ["relabeller", "dairy"]}
+    assert "Layout plan with sizes" in decide({**facts, "work": ["make", "own_brand"]})["documents"]
+    assert "Layout plan with sizes" not in decide({**facts, "work": ["own_brand"]})["documents"]
+    with pytest.raises(ValueError):
+        decide({**facts, "work": ["typo"]})

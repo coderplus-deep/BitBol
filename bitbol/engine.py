@@ -7,6 +7,7 @@ than one route is still possible, the answer is Unresolved, with a question.
 Facts are for one premises; check each branch on its own.
 A missing fact means "not asked yet".
   kinds          list of keys from `kinds` in the rulebook
+  work           the picks from `work_types`, such as [make, own_brand]; optional
   turnover       {min, max, period, exact, unit_clear}
                  leave max out for one figure; max None means "1 crore plus"
                  period: year | month | part_year | estimate
@@ -28,7 +29,7 @@ RULES = Path(__file__).resolve().parent.parent / "rulebook" / "rules.yaml"
 ORDER = ["basic", "state", "central"]
 PERIODS = {"year", "month", "part_year", "estimate"}
 EVENTS = {"none", "product_only", "serves_guests"}
-FACTS = {"kinds", "turnover", "online", "events", "states", "place", "stars",
+FACTS = {"kinds", "work", "turnover", "online", "events", "states", "place", "stars",
          "street_vendor_certificate", "current", "unconfirmed"}
 
 
@@ -88,6 +89,7 @@ class _Decision:
         f, d = self.f, self.d
         checks = [("fact", set(f), FACTS),
                   ("kind", set(f.get("kinds") or []), set(d["kinds"])),
+                  ("type of work", set(f.get("work") or []), set(d["work_types"])),
                   ("online value", set(f.get("online") or []), set(d["online"])),
                   ("events value", {f.get("events") or "none"}, EVENTS),
                   ("place", {f.get("place") or "normal"}, set(d["places"])),
@@ -355,7 +357,7 @@ class _Decision:
             return ["basic"]
         used = {p for k in kinds for p in self.d["kinds"][k].get("papers", [])}
         groups = {self.d["kinds"][k]["group"] for k in kinds if "papers" not in self.d["kinds"][k]}
-        if "licence_relabeller" in used:
+        if "licence_relabeller" in used and "make" not in (self.f.get("work") or []):
             groups.discard("making")   # here a kind such as dairy only says what the product is
         used |= {f"licence_{g}" for g in groups}
         lists = ["licence_all"] + [p for p in ("licence_making", "licence_repacker", "licence_relabeller", "licence_service") if p in used]
