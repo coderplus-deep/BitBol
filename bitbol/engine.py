@@ -347,7 +347,11 @@ class _Decision:
             return []
         if route == "basic":
             return ["basic"]
-        used = {p for k in kinds for p in self.d["kinds"][k].get("papers", [f"licence_{self.d['kinds'][k]['group']}"])}
+        used = {p for k in kinds for p in self.d["kinds"][k].get("papers", [])}
+        groups = {self.d["kinds"][k]["group"] for k in kinds if "papers" not in self.d["kinds"][k]}
+        if "licence_relabeller" in used:
+            groups.discard("making")   # here a kind such as dairy only says what the product is
+        used |= {f"licence_{g}" for g in groups}
         lists = ["licence_all"] + [p for p in ("licence_making", "licence_repacker", "licence_relabeller", "licence_service") if p in used]
         return lists + (["licence_central_extra"] if route == "central" else [])
 

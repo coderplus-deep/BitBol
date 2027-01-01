@@ -151,3 +151,12 @@ def test_relabeller_gives_the_makers_noc_instead_of_plant_papers():
     repacker = decide(FACTS["repacks-dry-fruit-2cr"])["documents"]
     assert any("NOC (consent letter)" in d for d in own_brand) and "Layout plan with sizes" not in own_brand
     assert any("undertaking" in d for d in repacker) and "Layout plan with sizes" in repacker
+
+
+@pytest.mark.parametrize("kinds, plant", [
+    (["relabeller", "health_supplement"], False), (["relabeller", "dairy"], False),
+    (["relabeller", "general_manufacturing"], True), (["relabeller", "repacker"], True), (["dairy"], True),
+])
+def test_plant_papers_only_when_the_owner_makes_or_packs(kinds, plant):
+    got = decide({**FACTS["own-brand-3cr"], "kinds": kinds})["documents"]
+    assert ("Layout plan with sizes" in got) is plant

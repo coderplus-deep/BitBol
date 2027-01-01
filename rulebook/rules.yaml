@@ -53,13 +53,14 @@ bands:
 kinds:
   # --- making food ---
   general_manufacturing:
-    {name: "Making food (bakery, sweets, snacks, chocolate, spices, pickles)", group: making, bands: standard,
+    {name: "Making food (bakery, sweets, snacks, chocolate, spices, pickles)", group: making, bands: standard, papers: [licence_making],
      cite: [kob, "p.2-3, General manufacturing"], status: official}
   repacker:
     {name: "Repacker (buys food in bulk and packs it in smaller packs, food unchanged)", group: making, bands: standard, papers: [licence_making, licence_repacker],
      cite: [kob, "p.1, Repacker; p.2, General manufacturing: Repacking"], also: [[faq2022, "Q83"]], status: official,
      note: FSSAI counts a repacker as a manufacturer.}
   # For a special product (milk, supplement, proprietary food) add that kind too. The highest route wins.
+  # If the owner also makes food at the same place, add general_manufacturing, so the plant papers are listed.
   relabeller:
     {name: Relabeller (own brand on food that another company makes or packs), group: making, bands: standard, small_choice: small_relabeller, papers: [licence_relabeller],
      cite: [kob, "p.1, Relabeller"], also: [[faq2022, "Q71, Q84"], [relabeller_guide, "Steps 4, 7, 8 and 12"]], status: our_reading,
