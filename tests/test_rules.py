@@ -218,8 +218,31 @@ def test_maker_is_asked_for_the_food_with_options():
     assert options(["make"])[-1] == "not_listed"
 
 
-def test_seller_is_not_asked_for_the_food():
-    assert "food" not in [q["id"] for q in decide({"work": ["sell"]})["questions"]]
+def test_seller_is_asked_about_the_shop_and_not_the_food():
+    asked = [q["id"] for q in decide({"work": ["sell"]})["questions"]]
+    assert "work.sell" in asked and "food" not in asked
+
+
+def test_no_selected_work_is_dropped():
+    facts = {**FULL, "work": ["make", "import_export"], "food": ["bakery"], "turnover": {"min": 4_000_000}}
+    answer = decide(facts)
+    assert answer["route"] == "unresolved"
+    assert [q["id"] for q in answer["questions"]] == ["work.import_export"]
+    assert decide({**facts, "kinds": ["importer"]})["route"] == "central"
+
+
+@pytest.mark.parametrize("work, paper", [("own_brand", "NOC (consent letter)"), ("repack", "undertaking")])
+def test_product_kind_gives_the_same_answer_as_the_food(work, paper):
+    for crore in (0.4, 3):
+        facts = {**FULL, "work": [work], "turnover": {"min": crore * 10_000_000}}
+        by_kind, by_food = decide({**facts, "kinds": ["dairy"]}), decide({**facts, "food": ["dairy"]})
+        assert by_kind["route"] == by_food["route"]
+        assert by_kind["documents"] == by_food["documents"]
+    assert any(paper in d for d in by_kind["documents"])
+
+
+def test_unlisted_food_does_not_hold_back_a_sure_central():
+    assert food(["make"], ["supplement", "not_listed"])["route"] == "central"
 
 
 def test_food_groups_cover_every_category_on_the_sheet():

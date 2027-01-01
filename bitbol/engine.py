@@ -192,11 +192,11 @@ class _Decision:
         if f.get("unconfirmed"):
             self.forced = True
             self.question("confirm")
-        kinds, food_open = self.food_rule(list(f.get("kinds") or []))
+        kinds, open_work = self.work_rule(list(f.get("kinds") or []))
         if f.get("events") == "serves_guests" and not {"caterer", "banquet_hall"} & set(kinds):
             kinds.append("caterer")
             self.because("events", self.d["special"]["events"])
-        if not kinds and not food_open:
+        if not kinds and not open_work:
             self.add(ORDER, "kinds")
         for k in kinds:
             self.kind_rule(k)
@@ -208,28 +208,29 @@ class _Decision:
             self.because("same_premises", self.d["special"]["same_premises"])
         return self.result(kinds)
 
-    def food_rule(self, kinds):
-        """Turn the type of work and the food into kinds. Also say if the food is still open."""
+    def work_rule(self, kinds):
+        """Turn the type of work and the food into kinds. Also say if a pick still needs its follow-up."""
+        given, work = set(kinds), {k: self.d["work_types"][k] for k in self.f.get("work") or []}
         food = [self.d["food_groups"][k] for k in self.f.get("food") or []]
-        picked = [k for k in self.f.get("work") or [] if "food_kind" in self.d["work_types"][k]]
-        for work in picked:
-            base = self.d["work_types"][work]["food_kind"]
-            for g in food:
-                # A maker of milk products is a dairy unit. A repacker or relabeller keeps that kind too.
-                if work != "make" or not g.get("kind"):
-                    kinds.append(base)
+        makers = {k for k, w in work.items() if "food_kind" in w}
+        open_work = False
+        for key, w in work.items():
+            matched = bool(given & set(w["kinds"]))
+            if key in makers and key != "make" and (food or matched):
+                kinds.append(w["food_kind"])   # milk repacked or relabelled is still repacked or relabelled
+            elif key == "make" and any(not g.get("kind") for g in food):
+                kinds.append(w["food_kind"])   # a maker of milk products is a dairy unit instead
+            if not matched and not (key in makers and food):
+                open_work = True
+                self.add(ORDER, "food" if key in makers else f"work.{key}")
         for g in food:
-            if g.get("kind") and (not picked or "only" not in g or set(g["only"]) & set(picked)):
+            if g.get("kind") and (not makers or "only" not in g or set(g["only"]) & makers):
                 kinds.append(g["kind"])
-        kinds = list(dict.fromkeys(kinds))
         if any(g.get("unknown") for g in food):
+            # If another fact already needs Central, the answer is Central whatever this food is.
             self.because("food_not_listed", self.d["special"]["food_not_listed"])
             self.add(ORDER, "product")
-        known = {k for w in picked for k in self.d["work_types"][w]["kinds"]}
-        food_open = bool(picked) and not food and not known & set(kinds)
-        if food_open:
-            self.add(ORDER, "food")
-        return kinds, food_open
+        return list(dict.fromkeys(kinds)), open_work
 
     def kind_rule(self, key):
         kind, f = self.d["kinds"][key], self.f
@@ -339,6 +340,8 @@ class _Decision:
         }
 
     def ask_text(self, q):
+        if q.startswith("work."):   # the follow-up for one type of work
+            return {"id": q, **self.d["work_types"][q[5:]]["next"]}
         text = {"id": q, **self.d["questions"][q]}
         if q == "kinds":   # the owner picks one or more types of work
             text["options"] = [{"id": k, **w} for k, w in self.d["work_types"].items()]
