@@ -4,6 +4,7 @@ import pytest
 import yaml
 
 from bitbol import Rulebook, decide
+from bitbol.engine import RULES
 
 DATA = yaml.safe_load((Path(__file__).parent / "cases.yaml").read_text(encoding="utf-8"))
 UNITS = {"L": 100_000, "Cr": 10_000_000}
@@ -86,3 +87,56 @@ def test_every_rule_points_to_a_listed_source_and_band():
 def test_bad_facts_are_refused(bad):
     with pytest.raises(ValueError):
         decide(bad)
+
+
+@pytest.mark.parametrize("turnover", [
+    {}, {"max": 5}, {"min": False}, {"min": "40 lakh"}, {"min": 5, "max": True},
+    {"min": 5, "exact": "false"}, {"min": 5, "unit_clear": "no"},
+])
+def test_bad_turnover_is_refused(turnover):
+    with pytest.raises(ValueError):
+        decide({"kinds": ["restaurant"], "turnover": turnover})
+
+
+def test_bad_team_choice_is_refused():
+    with pytest.raises(ValueError):
+        Rulebook(no_full_year="unresovled")
+    with pytest.raises(ValueError):
+        Rulebook(colour="red")
+
+
+def test_rule_written_twice_is_refused(tmp_path):
+    copy = tmp_path / "rules.yaml"
+    copy.write_text(RULES.read_text(encoding="utf-8").replace(
+        "  basic_max: 15000000", "  basic_max: 1200000\n  basic_max: 15000000"), encoding="utf-8")
+    with pytest.raises(ValueError, match="basic_max"):
+        Rulebook(copy)
+
+
+def test_limit_text_follows_the_rulebook(tmp_path):
+    copy = tmp_path / "rules.yaml"
+    copy.write_text(RULES.read_text(encoding="utf-8").replace("basic_max: 15000000", "basic_max: 20000000"), encoding="utf-8")
+    got = Rulebook(copy).decide(FACTS["restaurant-gives-total"])
+    assert any("Basic up to Rs 2 crore" in r["text"] for r in got["reasons"])
+
+
+def test_station_shop_with_own_website_pays_the_ecommerce_fee():
+    got = decide({**FACTS["railway-restaurant-2cr"], "online": ["own_site"]})
+    assert (got["route"], got["yearly_fee_rs"]) == ("central", 7500)
+
+
+def test_two_states_checks_the_licence_of_this_premises():
+    got = decide({**FACTS["kitchens-in-two-states"], "current": "basic"})
+    assert got["route"] == "central" and got["licence_check"]["result"] == "same"
+
+
+def test_rag_also_gets_document_and_licence_check_sources():
+    got = decide(FACTS["puff-shop-confirms-lakh"])
+    docs = {(p["doc"], p["where"]) for p in got["send_to_rag"]}
+    assert ("reg_documents", "whole page") in docs and ("faq2026", "Q6, Q7, Q10, Q11") in docs
+
+
+def test_unconfirmed_two_state_answer_still_shows_central():
+    got = decide({**FACTS["kitchens-in-two-states"], "unconfirmed": ["turnover"]})
+    assert got["route"] == "unresolved" and "central" in got["possible_routes"]
+    assert got["also_needed"][0]["possible"] == ["basic"]

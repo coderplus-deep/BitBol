@@ -16,7 +16,7 @@ A missing fact means "not asked yet".
   place          normal | airport_or_seaport | railway_station | central_government_office
   stars          hotel stars, 0 if none
   street_vendor_certificate   True or False
-  current        basic | state | central, if the owner already holds one
+  current        basic | state | central, if this premises already holds one
   unconfirmed    names of facts the owner has not confirmed yet
 """
 from functools import lru_cache
@@ -32,13 +32,34 @@ FACTS = {"kinds", "turnover", "online", "events", "states", "place", "stars",
          "street_vendor_certificate", "current", "unconfirmed"}
 
 
+class _StrictLoader(yaml.SafeLoader):
+    """Plain YAML keeps the last of two equal keys. Here that would hide a rule change."""
+
+    def construct_mapping(self, node, deep=False):
+        keys = [self.construct_object(k, deep=True) for k, _ in node.value]
+        twice = {k for k in keys if keys.count(k) > 1}
+        if twice:
+            raise ValueError(f"Written twice in the rulebook{node.start_mark}: {sorted(twice)}")
+        return super().construct_mapping(node, deep)
+
+
+def _rupees(amount):
+    for size, word in ((10_000_000, "crore"), (100_000, "lakh")):
+        if amount >= size:
+            return f"Rs {amount / size:g} {word}"
+    return f"Rs {amount}"
+
+
 class Rulebook:
     def __init__(self, path=RULES, **choices):
-        self.data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        self.data = yaml.load(Path(path).read_text(encoding="utf-8"), Loader=_StrictLoader)
         unknown = set(choices) - set(self.data["team_choices"])
         if unknown:
             raise ValueError(f"Unknown team choice: {sorted(unknown)}")
         self.data["team_choices"].update(choices)
+        for name, value in self.data["team_choices"].items():
+            if value not in self.data["team_choice_options"][name]:
+                raise ValueError(f"{name} cannot be {value!r}")
 
     def decide(self, facts):
         return _Decision(self.data, facts).run()
@@ -77,8 +98,16 @@ class _Decision:
                 raise ValueError(f"Unknown {label}: {sorted(got - allowed)}")
         t = f.get("turnover")
         if t is not None:
-            lo, hi = t["min"], t.get("max")
-            if lo < 0 or (hi is not None and hi < lo):
+            lo, hi = t.get("min"), t.get("max")
+            for amount in (lo, hi):
+                if amount is not None and (isinstance(amount, bool) or not isinstance(amount, (int, float))):
+                    raise ValueError(f"Turnover must be a number, not {amount!r}")
+            if lo is None:
+                raise ValueError("Turnover needs a min amount")
+            for flag in ("exact", "unit_clear"):
+                if not isinstance(t.get(flag, True), bool):
+                    raise ValueError(f"{flag} must be true or false")
+            if not (0 <= lo < float("inf")) or (hi is not None and hi < lo):
                 raise ValueError("Turnover must be zero or more, with min below max")
             if t.get("period", "year") not in PERIODS:
                 raise ValueError(f"Unknown period: {t['period']}")
@@ -203,7 +232,8 @@ class _Decision:
         self.because(rule_id, rule)
         if len(self.d["bands"][bands]) > 1:
             self.because("turnover_bands", self.d["special"]["turnover_bands"],
-                         "Turnover limits: Basic up to Rs 1.5 crore, State up to Rs 50 crore, Central above that.")
+                         "Turnover limits: Basic up to {basic_max}, State up to {state_max}, Central above that.".format(
+                             **{k: _rupees(self.limit(k)) for k in ("basic_max", "state_max")}))
 
     def events_rule(self, kinds):
         events, cooks = self.f.get("events"), any(self.d["kinds"][k]["group"] != "trade" for k in kinds)
@@ -224,11 +254,15 @@ class _Decision:
             if not rule:
                 continue
             self.because(f"online.{key}", rule)
-            route = rule.get("route") or self.choices[rule["choice"]]
+            route = self.online_route(key)
             if route == "unresolved":
                 self.add(["basic", "central"], "officer")
             elif route != "normal":
                 self.add([route])
+
+    def online_route(self, key):
+        rule = self.d["online"][key]
+        return rule and (rule.get("route") or self.choices[rule["choice"]])
 
     # --- answer ---
     def combine(self):
@@ -249,8 +283,10 @@ class _Decision:
             self.because("multi_state", self.d["special"]["multi_state"])
             route = "unresolved" if self.forced else "central"
             also.append({"for": "this premises", "route": unit, "possible": possible})
+            possible = sorted({*possible, "central"}, key=ORDER.index)   # the head office
         if settled and not also:
             self.ask = []
+        check = self.licence_check(unit)
         return {
             "route": route,
             "route_name": self.d["routes"][route]["name"],
@@ -260,9 +296,9 @@ class _Decision:
             "yearly_fee_rs": self.fee(kinds, route, also),
             "questions": [{"id": q, **self.d["questions"][q]} for q in self.ask],
             "reasons": self.reasons,
-            "send_to_rag": self.passages(),
+            "send_to_rag": self.passages(kinds, route, check),
             "documents": self.documents(kinds, route),
-            "licence_check": self.licence_check(route),
+            "licence_check": check,
             "rulebook_version": self.d["version"],
             "disclaimer": "This is guidance, not an approval. Nothing has been submitted.",
         }
@@ -278,32 +314,38 @@ class _Decision:
             if place and name != "always_central":
                 name = place["service" if kind["group"] == "service" else "other"]
             fees += [b[2] for b in self.d["bands"][name] if b[1] == route]
-        if not fees or also:   # the route came from online selling, hotel stars or the head office
-            return next(b[2] for b in self.d["bands"]["standard"] if b[1] == route)
+        online = {self.online_route(k) for k in self.f.get("online") or []}
+        if not fees or also or route in online:   # online selling, hotel stars or the head office
+            fees.append(next(b[2] for b in self.d["bands"]["standard"] if b[1] == route))
         return max(fees)
 
-    def passages(self):
+    def passages(self, kinds, route, check):
         """Exactly which official passages RAG should fetch to explain this answer."""
         seen, out = set(), []
-        for c in (c for r in self.reasons for c in r["cites"]):
+        cites = [c for r in self.reasons for c in r["cites"]]
+        rules = [self.d["documents"][k] for k in self.document_lists(kinds, route)]
+        if check:
+            rules.append(self.d["licence_check"][check["result"]])
+        cites += [{"doc": d, "where": w} for r in rules for d, w in [r["cite"], *r.get("also", [])]]
+        for c in cites:
             if (c["doc"], c["where"]) not in seen:
                 seen.add((c["doc"], c["where"]))
                 src = self.d["sources"][c["doc"]]
                 out.append({**c, "title": src["title"], "date": str(src["date"]), "url": src["url"]})
         return out
 
-    def documents(self, kinds, route):
+    def document_lists(self, kinds, route):
         if route == "unresolved":
             return []
-        docs = self.d["documents"]
         if route == "basic":
-            return list(docs["basic"]["items"])
+            return ["basic"]
         groups = {self.d["kinds"][k]["group"] for k in kinds}
-        items = list(docs["licence_all"]["items"])
-        for group in ("making", "service"):
-            if group in groups:
-                items += [i for i in docs[f"licence_{group}"]["items"] if i not in items]
-        return items + (docs["licence_central_extra"]["items"] if route == "central" else [])
+        lists = ["licence_all"] + [f"licence_{g}" for g in ("making", "service") if g in groups]
+        return lists + (["licence_central_extra"] if route == "central" else [])
+
+    def documents(self, kinds, route):
+        items = [i for k in self.document_lists(kinds, route) for i in self.d["documents"][k]["items"]]
+        return list(dict.fromkeys(items))
 
     def licence_check(self, route):
         have = self.f.get("current")

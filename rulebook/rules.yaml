@@ -21,12 +21,17 @@ routes:            # lowest to highest
   central: {name: Central Licence, form: Form B, authority: Central licensing authority (FSSAI)}
   unresolved: {name: Unresolved, form: none, authority: Ask the food safety officer}
 
-# Choices the team can change without touching code.
+# Choices the team can change without touching code. Pick one of the words in team_choice_options.
 team_choices:
-  marketplace_sellers: normal        # normal | unresolved | central
-  social_media_sellers: unresolved   # unresolved | normal
-  event_product_only: normal         # normal | state | unresolved   (cake or sweets box sold for an event, nothing served)
-  no_full_year: provisional          # provisional | unresolved
+  marketplace_sellers: normal        # decided by Deep, 1 Jan 2027
+  social_media_sellers: unresolved
+  event_product_only: normal         # a cake or sweets box sold for an event, nothing served
+  no_full_year: provisional
+team_choice_options:
+  marketplace_sellers: [normal, unresolved, central]
+  social_media_sellers: [normal, unresolved, central]
+  event_product_only: [normal, unresolved, state]
+  no_full_year: [provisional, unresolved]
 
 # Turnover bands. Each band is [limit, route, yearly fee in Rs]; "none" means no upper limit.
 bands:
