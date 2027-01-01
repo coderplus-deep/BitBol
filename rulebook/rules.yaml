@@ -22,13 +22,13 @@ routes:            # lowest to highest
   unresolved: {name: Unresolved, form: none, authority: Ask the food safety officer}
 
 # Choices the team can change without touching code. Pick one of the words in team_choice_options.
-# The first four were decided by Deep on 1 Jan 2027. small_relabeller is a suggestion, not decided yet.
+# All five were decided by Deep on 1 Jan 2027.
 team_choices:
   marketplace_sellers: normal        # sells only through Swiggy or Zomato
   social_media_sellers: normal       # takes orders on Instagram or WhatsApp, no own website
   event_product_only: normal         # a cake or sweets box, drop-off or pickup only, no set-up or serving
   no_full_year: provisional          # use the owner's estimate; near a limit it is Unresolved
-  small_relabeller: unresolved       # own brand made by others, up to Rs 1.5 crore: Basic or State?
+  small_relabeller: unresolved       # own brand made by others, up to Rs 1.5 crore: Unresolved, most likely Basic
 team_choice_options:
   marketplace_sellers: [normal, unresolved, central]
   social_media_sellers: [normal, unresolved, central]
@@ -64,8 +64,9 @@ kinds:
   # fact work: [make, own_brand], so the plant papers are listed.
   relabeller:
     {name: Relabeller (own brand on food that another company makes or packs), group: making, bands: standard, small_choice: small_relabeller, papers: [licence_relabeller],
-     cite: [kob, "p.1, Relabeller"], also: [[faq2022, "Q71, Q84"], [relabeller_guide, "Steps 4, 7, 8 and 12"]], status: our_reading,
-     note: "FSSAI counts a relabeller as a manufacturer, and its guide files it under General manufacturing. So State applies above Rs 1.5 crore and Central above Rs 50 crore. Below that FSSAI is not clear: its FAQ says Licence, but the sheet allows Registration for small makers. The application is for the head office only."}
+     small_likely: {route: basic, en: "Most likely Basic Registration. Please confirm with the food safety officer.", hi: "Zyada chance Basic Registration ka hai. Food safety officer se pakka kar lijiye."},
+     cite: [kob, "p.1, Relabeller"], also: [[order, "paras 3-4"], [faq2022, "Q71, Q84"], [regulations, "Form B, kind of business"], [relabeller_guide, "Steps 4, 7, 8 and 12"]], status: our_reading,
+     note: "FSSAI counts a relabeller as a manufacturer, and its guide files it under General manufacturing. So State applies above Rs 1.5 crore and Central above Rs 50 crore. Below that FSSAI is not clear. Its March 2026 order gives Registration up to Rs 1.5 crore and names no exception, so Basic is most likely. But its 2022 FAQ says Licence, and relabelling is listed on the licence form. The application is for the head office only."}
   dairy: {name: Milk and milk products, group: making, bands: standard, cite: [kob, "p.1, Dairy units"], status: official}
   oil: {name: Vegetable oil processing, group: making, bands: standard, cite: [kob, "p.1, Vegetable Oil Processing Units"], status: official}
   slaughter: {name: Slaughtering unit, group: making, bands: standard, cite: [kob, "p.1-2, Slaughtering unit"], status: official}
