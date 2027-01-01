@@ -1,0 +1,206 @@
+# BitBol rulebook: which FSSAI route applies?
+# Anyone can edit this file. The program only reads it; no rule lives in the code.
+#
+# status tells you how sure a rule is:
+#   official    - the FSSAI document says this directly
+#   our_reading - FSSAI does not spell it out; this is how we read it
+#   team_choice - FSSAI is silent or its papers differ, so the team decides
+version: "0.1"
+checked_on: 2027-01-01
+effective_from: 2026-04-01
+
+# Money is in rupees. "up to" includes the limit itself.
+limits:
+  basic_max: 15000000      # Rs 1.5 crore
+  state_max: 500000000     # Rs 50 crore
+  near_limit_percent: 10   # this close to a limit, ask for the exact figure
+
+routes:            # lowest to highest
+  basic:   {name: Basic Registration, form: Form A, authority: State or local registering authority}
+  state:   {name: State Licence, form: Form B, authority: State licensing authority}
+  central: {name: Central Licence, form: Form B, authority: Central licensing authority (FSSAI)}
+  unresolved: {name: Unresolved, form: none, authority: Ask the food safety officer}
+
+# Choices the team can change without touching code. Pick one of the words in team_choice_options.
+# All four were decided by Deep on 1 Jan 2027.
+team_choices:
+  marketplace_sellers: normal        # sells only through Swiggy or Zomato
+  social_media_sellers: normal       # takes orders on Instagram or WhatsApp, no own website
+  event_product_only: normal         # a cake or sweets box, drop-off or pickup only, no set-up or serving
+  no_full_year: provisional          # use the owner's estimate; near a limit it is Unresolved
+team_choice_options:
+  marketplace_sellers: [normal, unresolved, central]
+  social_media_sellers: [normal, unresolved, central]
+  event_product_only: [normal, unresolved, state]
+  no_full_year: [provisional, unresolved]
+
+# Turnover bands. Each band is [limit, route, yearly fee in Rs]; "none" means no upper limit.
+bands:
+  standard:       [[basic_max, basic, 100], [state_max, state, 5000], [none, central, 7500]]
+  caterer:        [[state_max, state, 5000], [none, central, 7500]]
+  always_central: [[none, central, 7500]]
+  always_state:   [[none, state, 5000]]
+  # The sheet lists only "more than 1.5 Cr: State" here, but the 13 March order says above 50 Cr is Central.
+  small_service:  [[basic_max, basic, 100], [state_max, state, 5000], [none, unresolved, null]]
+  # The sheet lists only Registration for these. Above the limit, another kind of business must fit.
+  basic_only:     [[basic_max, basic, 100], [none, unresolved, null]]
+  free_basic:     [[basic_max, basic, 0], [none, unresolved, null]]
+  central_office: [[basic_max, basic, 100], [none, central, 2000]]
+  exempt:         [[none, unresolved, null]]
+
+kinds:
+  # --- making food ---
+  general_manufacturing:
+    {name: "Making or repacking food (bakery, sweets, snacks, chocolate, spices, pickles)", group: making, bands: standard,
+     cite: [kob, "p.2-3, General manufacturing"], status: official}
+  relabeller:
+    {name: Own brand on food that another licensed maker makes and packs, group: making, bands: exempt, cite: [kob, "p.1, Relabeller"], also: [[faq2022, "Q71, Q84"]], status: our_reading,
+     note: "The FAQ says a relabeller needs a Licence, and Form A for Registration does not list relabelling. The sheet gives no separate limit, so we do not pick a route."}
+  dairy: {name: Milk and milk products, group: making, bands: standard, cite: [kob, "p.1, Dairy units"], status: official}
+  oil: {name: Vegetable oil processing, group: making, bands: standard, cite: [kob, "p.1, Vegetable Oil Processing Units"], status: official}
+  slaughter: {name: Slaughtering unit, group: making, bands: standard, cite: [kob, "p.1-2, Slaughtering unit"], status: official}
+  meat: {name: Meat processing, group: making, bands: standard, cite: [kob, "p.2, Meat Processing units"], status: official}
+  fish: {name: Fish and fish products, group: making, bands: standard, cite: [kob, "p.2, Fish and Fish Products"], status: official}
+  food_additives: {name: Substances added to food, group: making, bands: standard, cite: [kob, "p.4, Substances added to Food"], status: official}
+  grain_milling:
+    {name: "Grain, cereal or pulse milling (atta chakki, dal mill)", group: making, bands: always_state,
+     cite: [kob, "p.2, General manufacturing: milling units without any limit on turnover"], also: [[faq2022, "Q13"]], status: official}
+  proprietary_food: {name: Proprietary food (no FSSAI standard exists for it), group: making, bands: always_central, cite: [kob, "p.3, Proprietary Food"], also: [[proprietary, "2.12.1"]], status: official}
+  health_supplement:
+    {name: "Health supplement or nutraceutical (for example, a protein laddoo sold as a supplement)", group: making, bands: always_central,
+     cite: [kob, "p.3, Food or Health Supplements and Nutraceuticals"], also: [[faq2022, "Q125"]], status: official}
+  non_specified_food: {name: Novel or non-specified food, group: making, bands: always_central, cite: [kob, "p.3, Non-specified food"], status: official, note: Product approval from FSSAI headquarters is needed first.}
+  ayurveda_aahara: {name: Ayurveda Aahara, group: making, bands: always_central, cite: [kob, "p.3-4, Ayurveda aahara"], status: official}
+  irradiation: {name: Radiation processing of food, group: making, bands: always_central, cite: [kob, "p.4, Radiation processing"], status: official}
+  export_unit: {name: 100% export unit, group: making, bands: always_central, cite: [kob, "p.4, 100 % Export Oriented units"], status: official}
+  exporter_manufacturer: {name: Maker of export food that does not follow Indian standards, group: making, bands: always_central, cite: [kob, "p.4, Exporter - Manufacturer"], status: official}
+  # --- trade ---
+  cold_storage: {name: Cold or refrigerated storage, group: trade, bands: standard, cite: [kob, "p.4, Storage (Cold/Refrigerated)"], status: official}
+  controlled_storage: {name: Controlled atmosphere storage, group: trade, bands: standard, cite: [kob, "p.5, Storage (Controlled Atmosphere + Cold)"], status: official}
+  storage: {name: Warehouse or godown, group: trade, bands: standard, cite: [kob, "p.5, Storage (except Controlled Atmosphere + Cold)"], status: official}
+  transport: {name: Food transport, group: trade, bands: standard, cite: [kob, "p.5, Transportation"], status: official}
+  wholesaler: {name: Wholesaler, group: trade, bands: standard, cite: [kob, "p.5, Wholesaler"], status: official}
+  distributor: {name: Distributor, group: trade, bands: standard, cite: [kob, "p.5, Distributor"], status: official}
+  retailer: {name: "Retail shop (kirana, sweet shop, bakery shop, meat shop)", group: trade, bands: standard, cite: [kob, "p.6, Retailer"], status: official}
+  direct_seller: {name: Direct seller, group: trade, bands: standard, cite: [kob, "p.6, Direct seller"], status: official}
+  vending_agency: {name: Food vending agency or machine, group: trade, bands: standard, cite: [kob, "p.6, Food Vending Agencies"], status: official,
+    note: An earlier copy of the sheet printed 50 Cr for Registration. The current copy says 1.5 Cr.}
+  importer: {name: Importer, group: trade, bands: always_central, cite: [kob, "p.6, Importer"], also: [[faq2022, "Q93, Q94"]], status: official}
+  ecommerce: {name: E-commerce platform, group: trade, bands: always_central, cite: [kob, "p.6, E-Commerce"], also: [[faq2022, "Q78"]], status: official}
+  merchant_exporter: {name: Trader or merchant exporter, group: trade, bands: always_central, cite: [kob, "p.6, Trader/Merchant - Exporter"], status: official}
+  # --- food service ---
+  tea_snack_stall: {name: Small tea or snack shop, group: service, bands: basic_only, cite: [kob, "p.6, Petty Retailer of snacks/tea shops"], status: official, street: true}
+  hawker: {name: Hawker or moving food cart, group: service, bands: free_basic, cite: [kob, "p.6, Hawker"], status: official, street: true}
+  hotel: {name: Hotel with rooms, group: service, bands: standard, central_from_stars: 5, cite: [kob, "p.7, Hotel"], also: [[faq2022, "Q85"]], status: our_reading,
+    note: "The sheet says up to 4 star is State, and also says up to 1.5 Cr is Registration. We let turnover decide below 5 star."}
+  restaurant: {name: "Restaurant, cafe or cloud kitchen", group: service, bands: standard, cite: [kob, "p.7, Restaurants"], also: [[faq2022, "Q77"]], status: official}
+  canteen: {name: Club or canteen, group: service, bands: small_service, cite: [kob, "p.7, Club/Canteen"], status: official}
+  caterer:
+    {name: "Caterer (food for guests at a wedding, party or event)", group: service, bands: caterer,
+     cite: [kob, "p.7, Caterer"], also: [[regulations, "1.2.1(4), p.1"]], status: official,
+     note: Basic Registration is never an option for a caterer.}
+  food_vending_establishment: {name: Food truck or freshly cooked food without fixed seating, group: service, bands: small_service, cite: [kob, "p.7, Food Vending Establishment"], also: [[faq2022, "Q97"]], status: official, street: true}
+  dhaba: {name: Dhaba, group: service, bands: small_service, cite: [kob, "p.7, Dhaba"], status: official}
+  boarding_house: {name: Boarding house serving food, group: service, bands: small_service, cite: [kob, "p.7, Boarding houses"], status: official}
+  banquet_hall: {name: Banquet hall with its own catering, group: service, bands: small_service, cite: [kob, "p.7, Banquet halls"], status: official}
+  home_canteen: {name: Tiffin service or dabbawala, group: service, bands: small_service, cite: [kob, "p.7, Home Based Canteens/Dabba Wallas"], status: official}
+  stall: {name: Fixed or temporary food stall, group: service, bands: small_service, cite: [kob, "p.7-8, Permanent/Temporary stall holder"], status: official, street: true}
+  religious_stall: {name: Food stall at a fair or religious place, group: service, bands: small_service, cite: [kob, "p.7-8, Food stalls in religious gatherings"], status: official}
+  midday_caterer: {name: Mid-day meal caterer, group: service, bands: caterer, cite: [kob, "p.8, Mid-day Meal Caterer"], status: official}
+  midday_canteen: {name: Mid-day meal canteen in a school, group: service, bands: small_service, cite: [kob, "p.8, Mid-Day Meal Canteen"], status: official}
+  anganwadi: {name: Anganwadi centre, group: service, bands: free_basic, cite: [kob, "p.8, Anganwadi Centres"], status: official}
+  # --- may not need their own registration ---
+  shg_member: {name: "Home worker for a registered self-help group, Gruh Udyog or co-operative", group: making, bands: exempt, cite: [faq2022, "Q12"], status: official,
+    note: "May not need a separate registration, if the group is registered and the conditions of FSSAI's order are met."}
+  coop_milk_producer: {name: Milk producer who sells all milk to a dairy co-operative, group: making, bands: exempt, cite: [regulations, "2.1.1(6) proviso, p.3"], status: official,
+    note: A registered member who sells all the milk to the society is exempt from registration.}
+
+# A special place replaces the normal bands.
+places:
+  normal: null
+  airport_or_seaport:
+    {service: always_central, other: always_central, authority: Airport or port health officer, cite: [kob, "p.8, Airport/Seaport"], also: [[faq2022, "Q10, Q42"]], status: official}
+  railway_station:
+    {service: central_office, other: central_office, authority: Railways, cite: [kob, "p.8-9, Railway Stations"], also: [[faq2022, "Q9"]], status: official,
+     note: This is Central Registration or a Central Licence given by the Railways.}
+  central_government_office:
+    {service: central_office, other: always_central, authority: Central licensing authority, cite: [kob, "p.8, Central Government Agencies"], also: [[faq2022, "Q90"]], status: official,
+     note: Small canteens here get Central Registration.}
+
+# Online selling. "choice" points to team_choices above.
+online:
+  none: null
+  marketplace:
+    {label: Sells only through a platform such as Swiggy or Zomato, choice: marketplace_sellers, cite: [faq2022, "Q117"], also: [[amendment_notice, "p.4-5, Explanation (1)(ii)"]], status: team_choice,
+     note: "The FAQ says a marketplace seller is not an e-commerce operator. The 2021 amendment text says sellers are included, but it is not in the December 2026 regulations."}
+  own_site:
+    {label: Takes orders on its own website or app, route: central, cite: [faq2022, "Q80"], also: [[kob, "p.6, E-Commerce"]], status: official,
+     note: "An e-commerce licence is needed as well, so the highest route is Central."}
+  social:
+    {label: Takes orders on Instagram or WhatsApp, choice: social_media_sellers, cite: [kob, "p.6, E-Commerce"], also: [[faq2022, "Q80, Q117"]], status: team_choice,
+     note: "No FSSAI document we found mentions Instagram or WhatsApp. We treat chat orders as normal selling, so turnover decides. An own website or app is different: that is Central."}
+
+special:
+  events: {cite: [kob, "p.7, Caterer"], status: team_choice, note: "FSSAI defines a caterer by food for a group at an event, and gives no minimum number of events. We treat one item, such as a cake, with drop-off or pickup only as a normal sale. Setting up, plating, serving or sending a meal for the guests is catering."}
+  multi_state: {cite: [kob, "p.9, Head Office/Registered Office"], also: [[faq2022, "Q31, Q44"]], status: official,
+    note: "Premises in two or more States need a Central Licence for the head office, plus a registration or licence for each premises. Sending parcels to another State is not the same as having premises there (our reading)."}
+  street_vendor: {cite: [regulations, "2.1.1(7), p.3-4"], also: [[faq2026, "Q8"]], status: official,
+    note: "A vendor registered under the Street Vendors Act 2014 counts as already registered with FSSAI. Schedule 4 hygiene rules still apply."}
+  turnover_bands: {cite: [order, "para 3"], status: official}
+  same_premises: {cite: [faq2022, "Q1, Q68"], status: our_reading, note: "One premises holds one licence for all its activities, so the highest route wins. Turnover is counted for the whole premises (our reading)."}
+  each_branch: {cite: [faq2022, "Q31, Q44"], status: official, note: Each branch is checked on its own turnover.}
+  new_business: {cite: [regulations, "Form A, items (g) and (h), p.13"], status: team_choice, note: "We found no FSSAI rule on estimating turnover for a new business. We use the owner's yearly estimate, and ask for any proof. Near a limit, the answer is Unresolved."}
+
+# Already holds a licence? This powers "Is your FSSAI licence still right?"
+licence_check:
+  same: {text: Your licence type still matches., cite: [faq2026, "Q4"]}
+  lower: {text: "You may move to a lower type. FSSAI says moves caused by the new limits need no fee and no approval, and the number stays the same. You may also keep the higher type if you wish.", cite: [faq2026, "Q6, Q7, Q10, Q11"], also: [[faq2022, "Q118"]]}
+  higher: {text: "You may need a higher type. Apply to change it before you start the new activity.", cite: [regulations, "2.1.9(1), p.8"], also: [[faq2022, "Q68, Q94"]]}
+
+# Questions BitBol asks. The Hinglish lines are drafts.
+questions:
+  kinds: {en: "What food do you make or sell, and how?", hi: "Aap kya banate ya bechte ho, aur kaise?"}
+  turnover: {en: "What was your total sale last year, April to March?", hi: "Pichle saal April se March tak kul kitne ki bikri hui?"}
+  unit: {en: "Is that in lakh or in thousand?", hi: "Yeh lakh mein hai ya hazaar mein?"}
+  period: {en: "Is that for one month or for the whole year?", hi: "Yeh ek mahine ka hai ya poore saal ka?"}
+  exact: {en: "You are close to a limit. What is the exact yearly figure?", hi: "Aap limit ke paas ho. Saal ka sahi aankda kya hai?"}
+  range: {en: "Your range crosses a limit. What was last year's total?", hi: "Aapki range limit ke dono taraf hai. Pichle saal ka total kitna tha?"}
+  estimate: {en: "You have no full year yet. How much do you expect to sell in your first 12 months? Any invoices, bills or an Excel sheet will help.", hi: "Abhi poora saal nahi hua. Pehle 12 mahine mein kitni bikri hogi, andaaz? Bill, invoice ya Excel sheet ho to dikhaiye."}
+  proof: {en: "Your estimate is close to a limit, so I cannot pick a route yet. Can you share invoices, bills or an Excel sheet of your sales?", hi: "Aapka andaaz limit ke paas hai, isliye abhi route nahi bata sakta. Kya aap invoice, bill ya sales ki Excel sheet de sakte ho?"}
+  confirm: {en: "Did I get this right?", hi: "Maine sahi samjha?"}
+  online: {en: "Do you sell online? On Swiggy or Zomato, your own website, or Instagram and WhatsApp?", hi: "Online bechte ho? Swiggy-Zomato, apni website, ya Instagram-WhatsApp?"}
+  events: {en: "For weddings or parties, do you bring a meal, set up, plate or serve? Or only drop off an item like a cake?", hi: "Shaadi ya party mein khana le jaate, lagaate ya parosate ho? Ya sirf cake jaisa item dete ho?"}
+  stars: {en: "How many stars does the hotel have? If none, say none.", hi: "Hotel kitne star ka hai?"}
+  states: {en: "Do you have a kitchen, shop or godown in more than one State? Count a hired godown too.", hi: "Ek se zyada rajya mein kitchen, dukaan ya godown hai? Kiraye ka godown bhi giniye."}
+  place: {en: "Is it inside an airport, port, railway station or Central Government office?", hi: "Kya yeh airport, railway station ya Central Government office ke andar hai?"}
+  other_kind: {en: "Your sale is above this category's limit. Do you have seating, or sell from a shop?", hi: "Bikri is category ki limit se upar hai. Baithne ki jagah hai, ya dukaan se bechte ho?"}
+  officer: {en: "FSSAI's papers are not clear here. Shall I draft a question for the food safety officer?", hi: "Yahan FSSAI ke kagaz saaf nahi hain. Kya main food safety officer ke liye sawaal likh doon?"}
+
+documents:
+  basic:
+    cite: [reg_documents, "whole page"]
+    items: [Photo, "Government photo ID, such as Aadhaar, PAN or Voter ID", Address proof of the business place if it differs from the ID]
+  licence_all:       # State and Central, every kind of business
+    cite: [doc_order, "Annexure I, A1 and B1"]
+    items: ["List of owner, partners or directors with contact details", Photo ID and address proof, "Proof of premises: sale deed, rent agreement or electricity bill", Proprietorship declaration or partnership deed or company papers, "Form IX nomination (not for a sole owner)"]
+  licence_making:
+    cite: [doc_order, "Annexure I, B1"]
+    items: [Layout plan with sizes, Photos of the unit, "Equipment list with capacity and horse power", "Water test report, if water is an ingredient", Recall plan]
+  licence_service:
+    cite: [doc_order, "Annexure I, A2"]
+    items: ["Water test report, if water is an ingredient"]
+    note: "A city water bill is accepted instead (FAQ Q121)."
+  licence_central_extra:
+    cite: [doc_order, "Annexure I, A2 and B2"]
+    items: ["Importer: Import Export Code and recall plan", "Head office or e-commerce: recall plan", "Supplements: product specification", "Proprietary food: composition of each product"]
+
+sources:
+  order: {title: FSSAI order on revised turnover limits, date: 2026-03-13, sha256: 5b28f6e8306d, url: "https://fssai.gov.in/docs/food-law/advisory/69b4054bb6cd6Order%20dated%2013thMarch2026_Revised%20Turnover%20threshold.pdf"}
+  kob: {title: Kind of Business eligibility sheet, date: 2026-04-01, sha256: d066f7e7284a, url: "https://foscos.fssai.gov.in/assets/docs/Revised_2ndApril2026KindofBusinessEligibility.pdf", note: This is the copy the FoSCoS site links to. It replaced a 31 March copy with one wrong figure.}
+  faq2026: {title: FSSAI FAQs on the 2026 amendment, date: 2026-03-27, sha256: fc54f79fc0f1, url: "https://fssai.gov.in/upload/advisories/2026/03/69c6a23234827order_27032026.pdf"}
+  regulations: {title: "Licensing and Registration Regulations, compendium version III", date: 2026-12-04, sha256: 90b558d0dab0, url: "https://www.fssai.gov.in/docs/food-law/regulations/Comp_Licensing_Registration_Version_III_04_12_2026.pdf"}
+  faq2022: {title: FSSAI licence and registration FAQs, date: 2022-12-21, sha256: 6f4c44b2ad77, url: "https://fssai.gov.in/upload/uploadfiles/files/FAQs_Licensing_Registration_21_12_2022.pdf", note: "Guidance only, and its Rs 12 lakh limits are out of date. FSSAI says newer orders win."}
+  amendment_notice: {title: Notice on the 2021 amendment (e-commerce), date: 2024-07, sha256: 1c7d429ddf4a, url: "https://fssai.gov.in/upload/advisories/2024/07/669a5e5daca83direction%20merged.pdf", note: "Says enforcement starts only after final notification. Its e-commerce text is not in the December 2026 compendium."}
+  proprietary: {title: "Food Products Standards, 2.12 Proprietary Food", date: undated copy, sha256: 3234ec3f634d, url: "https://www.fssai.gov.in/upload/uploadfiles/files/13_%20Chapter%202_12%20(Proprietary%20Food).pdf"}
+  reg_documents: {title: Documents required for Registration Certificate, date: undated, sha256: a06d290eecea, url: "https://foscos.fssai.gov.in/assets/docs/DocumentsrequiredforRegistrationCertificate.pdf"}
+  doc_order: {title: Order on documents for each kind of business, date: 2021-03-19, sha256: 0f5aebccb88f, url: "https://foscos.fssai.gov.in/assets/docs/DocumentListMarch.pdf"}
